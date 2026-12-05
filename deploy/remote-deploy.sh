@@ -42,10 +42,12 @@ healthy() {
 }
 
 echo "== switch the API"
-if docker inspect "$NAME" >/dev/null 2>&1; then
-  docker tag "$(docker inspect -f '{{.Image}}' "$NAME")" unscripted-api:prev
-  docker rm -f "$NAME" >/dev/null
+# Images are kept by name, never by ID: :live is the version that last passed its health check,
+# :prev is what we go back to if the new one fails. (There is no :prev on the very first deploy.)
+if docker image inspect unscripted-api:live >/dev/null 2>&1; then
+  docker tag unscripted-api:live unscripted-api:prev
 fi
+docker rm -f "$NAME" >/dev/null 2>&1 || true
 run_container unscripted-api:new
 if ! healthy; then
   echo "The new version did not become healthy. Last log lines:"
@@ -60,6 +62,7 @@ if ! healthy; then
   exit 1
 fi
 echo "API healthy"
+docker tag unscripted-api:new unscripted-api:live
 
 echo "== switch the frontend"
 sudo rm -rf "$WEB.old"
@@ -68,4 +71,4 @@ sudo mv "$WEB.new" "$WEB"
 sudo rm -rf "$WEB.old"
 
 rm -rf "$APP/src_new" /tmp/unscripted-api.tar.gz /tmp/unscripted-dist.tar.gz
-echo "== done: $(docker inspect -f '{{.Config.Image}} {{.State.Status}}' "$NAME")"
+echo "== done: $NAME is $(docker inspect -f '{{.State.Status}}' "$NAME")"
