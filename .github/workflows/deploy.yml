@@ -1,0 +1,106 @@
+name: Deploy
+
+# Every push to main builds the app and deploys it to the Oracle server over SSH.
+# Never add a pull_request trigger here: this workflow holds the server key.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_URL: https://unscripted.quadgentics.com
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check the API compiles
+        run: python -m compileall -q src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: "Build the frontend (same origin, the API is served under /api)"
+        working-directory: frontend
+        env:
+          VITE_API_URL: ""
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          tar -czf "$RUNNER_TEMP/unscripted-dist.tar.gz" -C dist .
+
+      - name: Pack the API source (no frontend, no git, no secrets)
+        run: tar --exclude=./frontend --exclude=./.git --exclude=./.github --exclude=./.reticle -czf "$RUNNER_TEMP/unscripted-api.tar.gz" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            ${{ runner.temp }}/unscripted-dist.tar.gz
+            ${{ runner.temp }}/unscripted-api.tar.gz
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          for v in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            [ -n "${!v}" ] || { echo "::error::Repository secret $v is not set"; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host server"
+            echo "  HostName $SSH_HOST"
+            echo "  User $SSH_USER"
+            echo "  IdentityFile ~/.ssh/deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  ServerAliveInterval 15"
+            echo "  ConnectTimeout 30"
+          } > ~/.ssh/config
+
+      - name: Upload the release
+        run: |
+          scp release/unscripted-api.tar.gz release/unscripted-dist.tar.gz server:/tmp/
+
+      - name: Deploy on the server (health check, automatic rollback)
+        run: ssh server 'bash -s' < deploy/remote-deploy.sh
+
+      - name: Check the public site
+        continue-on-error: true
+        run: |
+          curl -fsS -m 20 -o /dev/null -w "site: %{http_code}\n" "$PUBLIC_URL/"
+          curl -fsS -m 20 -o /dev/null -w "api:  %{http_code}\n" "$PUBLIC_URL/api/scenarios"
