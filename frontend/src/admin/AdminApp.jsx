@@ -4,11 +4,12 @@ import {
   Upload, Play, AlertTriangle, CheckCircle2, Loader2, X, Sparkles, History, Download, FileUp, Library, Database,
   Send, Undo2, ShieldCheck, ClipboardCheck, LayoutDashboard, UserRound,
 } from 'lucide-react';
-import { API_BASE, assetUrl, CHARACTER_COLORS, TOKEN_KEY, uiLanguage } from '../lib/api';
+import { API_BASE, assetUrl, CHARACTER_COLORS, TOKEN_KEY } from '../lib/api';
 import { api, inputCls, downloadJson, formatDate, timeAgo } from './common';
 import RunsView from './RunsView';
 import { ReviewsView, StatusBadge, UsersView } from './PeopleView';
 import StudioHome from './StudioHome';
+import StudioWizard from './StudioWizard';
 import ProfileView from './ProfileView';
 import { useStudioText } from '../i18n/studio';
 import { tr } from '../i18n/editor';
@@ -502,121 +503,7 @@ function NotAdmin({ onLogout }) {
   );
 }
 
-// ───────────────────────────── New with AI ─────────────────────────────
-
-const EXAMPLE_BRIEFS = [
-  'Lahore ki shaadi mein khana waqt se pehle khatam ho gaya — dulhe ka baap, caterer, dulhan ki phuppo aur photographer aamne saamne.',
-  'Karachi ke ek flat ki building mein lift phans gayi: landlord, ek naya kirayedar, chowkidar aur ek aunty jo sab jaanti hai.',
-  'Islamabad ke petrol pump pe line torne pe jhagra: ek fauji retired colonel, ek food-delivery rider, pump manager aur ek TikToker.',
-];
-
-function GenerateDialog({ token, onClose, onCreated }) {
-  const t = useStudioText().generate;
-  const [brief, setBrief] = useState('');
-  const [count, setCount] = useState(4);
-  const [log, setLog] = useState([]);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
-  const abortRef = useRef(null);
-
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const run = async () => {
-    setRunning(true);
-    setError('');
-    setLog([]);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      const res = await fetch(`${API_BASE}/api/admin/scenarios/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-UI-Lang': uiLanguage() },
-        body: JSON.stringify({ brief, num_characters: count }),
-        signal: controller.signal,
-      });
-      if (!res.ok || !res.body) {
-        let detail = `Request failed (${res.status})`;
-        try { detail = (await res.json()).detail || detail; } catch (_) {}
-        throw new Error(detail);
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop();
-        for (const part of parts) {
-          if (!part.startsWith('data: ')) continue;
-          const event = JSON.parse(part.slice(6));
-          if (event.type === 'progress') setLog((l) => [...l, event.message]);
-          else if (event.type === 'error') throw new Error(event.message);
-          else if (event.type === 'done') { onCreated(event); return; }
-        }
-      }
-      throw new Error(t.closedEarly);
-    } catch (e) {
-      if (e.name !== 'AbortError') setError(e.message);
-    } finally {
-      setRunning(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="gen-title">
-      <div className="w-full max-w-2xl bg-gray-900 border border-white/10 rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id="gen-title" className="text-xl font-bold text-amber-300 flex items-center gap-2"><Sparkles className="w-5 h-5" /> {t.title}</h2>
-            <p className="text-sm text-gray-400 mt-1">{t.body}</p>
-          </div>
-          <button type="button" aria-label="Close" onClick={onClose} disabled={running} className="p-1 text-gray-400 hover:text-gray-200 disabled:opacity-30"><X className="w-5 h-5" /></button>
-        </div>
-
-        <Field label={t.idea} help={t.ideaHelp}>
-          <TextArea rows={4} value={brief} onChange={setBrief} disabled={running}
-            placeholder={t.placeholder} />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLE_BRIEFS.map((b) => (
-            <button key={b} type="button" disabled={running} onClick={() => setBrief(b)}
-              className="text-left text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 disabled:opacity-40">
-              {b.length > 70 ? `${b.slice(0, 70)}…` : b}
-            </button>
-          ))}
-        </div>
-        <Field label={t.characters}>
-          <select className={`${inputCls} w-32`} value={count} disabled={running} onChange={(e) => setCount(Number(e.target.value))}>
-            {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </Field>
-
-        {(log.length > 0 || running) && (
-          <div className="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1.5 text-sm" aria-live="polite">
-            {log.map((line, i) => (
-              <div key={i} className="flex items-start gap-2 text-gray-300">
-                <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-400 shrink-0" /> {line}
-              </div>
-            ))}
-            {running && <div className="flex items-center gap-2 text-amber-300"><Loader2 className="w-4 h-4 animate-spin" /> {t.working}</div>}
-          </div>
-        )}
-        {error && <p className="text-sm text-red-400">{error}</p>}
-
-        <div className="flex justify-end gap-3">
-          <button type="button" onClick={() => (running ? abortRef.current?.abort() : onClose())}
-            className="px-4 py-2 rounded-lg text-sm text-gray-300 hover:bg-white/10">{running ? t.stop : t.cancel}</button>
-          <button type="button" onClick={run} disabled={running || brief.trim().length < 10}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-linear-to-r from-amber-600 to-orange-600 text-white text-sm font-semibold disabled:opacity-40">
-            {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {t.generate}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+// "New with AI" lives in StudioWizard.jsx.
 
 // ───────────────────────────── history ─────────────────────────────
 
@@ -1003,7 +890,7 @@ export default function AdminApp({ mode = 'studio' }) {
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100">
-      {showGenerate && <GenerateDialog token={token} onClose={() => setShowGenerate(false)} onCreated={onGenerated} />}
+      {showGenerate && <StudioWizard token={token} onClose={() => { setShowGenerate(false); refreshMe(); }} onCreated={onGenerated} />}
       {showNew && <NewScenarioDialog sources={sources} defaultSource={scenarioId ?? templates[0]?.id}
         onClose={() => setShowNew(false)} onCreate={createScenario} />}
       <input ref={importRef} type="file" accept=".json,application/json" className="hidden"

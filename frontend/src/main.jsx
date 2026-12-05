@@ -8,8 +8,11 @@ const Landing = lazy(() => import('./landing/Landing.jsx'))
 const App = lazy(() => import('./App.jsx'))
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 const AuthPage = lazy(() => import('./auth/AuthPage.jsx'))
+const LiveJoin = lazy(() => import('./live/LiveJoin.jsx'))
 
 const path = window.location.pathname.replace(/\/+$/, '')
+// /live/<code>: the audience's phone page (no account needed)
+const liveCode = path.match(/^\/live(?:\/([A-Za-z0-9]+))?$/)
 const pages = {
   '/admin': () => <AdminApp mode="admin" />,   // super-admin
   '/studio': () => <AdminApp mode="studio" />, // every user's own portal
@@ -19,7 +22,7 @@ const pages = {
 }
 // Stories are for signed-in users: no anonymous trial.
 if (path === '/play' && !readSession()) window.location.replace('/signup?next=/play')
-const Page = pages[path] ?? (() => <Landing />)
+const Page = liveCode ? () => <LiveJoin code={liveCode[1] || ''} /> : pages[path] ?? (() => <Landing />)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

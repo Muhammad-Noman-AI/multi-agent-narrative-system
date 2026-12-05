@@ -153,3 +153,6 @@ prompts_log.json
 # Brag video outputs live on the orphan brag-videos branch, never on main
 brag-output*/
 deck-assets/
+
+# local secrets copy
+env.env

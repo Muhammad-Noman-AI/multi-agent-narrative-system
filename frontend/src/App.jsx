@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import CrowdPanel, { AudienceBanner } from './live/CrowdPanel.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, RotateCcw, Volume2, Square, Settings, History, Home as HomeIcon, X, Loader2, StepForward } from 'lucide-react';
 import { Button } from './components/button';
@@ -301,7 +302,8 @@ export default function Home() {
         const data = JSON.parse(ev.data);
         if (data.type === "meta") {
           resumed = Boolean(data.resumed);
-          story = { title: data.title, scenario: data.scenario, turns: [], conclusion: "", runId: data.runId };
+          story = { title: data.title, scenario: data.scenario, turns: [], conclusion: "", runId: data.runId,
+                    roomCode: data.roomCode, hostKey: data.hostKey };
           setStoryData({ ...story });
         } else if (data.type === "turns" && Array.isArray(data.newTurns)) {
           const prevLen = story.turns.length;
@@ -490,6 +492,10 @@ export default function Home() {
           </h1>
           {scenarioInfo?.subtitle && <p className="text-amber-300/80 text-sm mt-0.5">{scenarioInfo.subtitle}</p>}
         </div>
+
+        {/* Live audience: QR + queue while the AI is still writing this story */}
+        {storyData?.roomCode && isLoading && <CrowdPanel code={storyData.roomCode} hostKey={storyData.hostKey} />}
+        {currentData?.audience && <AudienceBanner key={`aud-${currentTurn}`} audience={currentData.audience} />}
 
         {/* Start Story */}
         <AnimatePresence>

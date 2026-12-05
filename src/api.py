@@ -28,7 +28,7 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 import edge_tts
-from fastapi import Body, Depends, FastAPI, HTTPException
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from src.schemas import StoryState
@@ -47,6 +47,7 @@ from src import run_recorder
 from src import accounts
 from src.messages import UiLanguageMiddleware, msg
 from src import languages
+from src import live_room
 from src.accounts import LimitReached, Principal, optional_principal, require_admin, require_user
 from src.run_recorder import RunRecorder
 from src.import_data import run_imports
@@ -137,10 +138,16 @@ def events_to_frontend_turns(events: list, seed_story: dict, conclusion_reason: 
         e = events[i]
         if e.get("type") == "dialogue":
             # Collect all narrations since last dialogue (or start)
+            # (and a live audience shout / event that came in before this turn)
             narrations = []
+            audience = None
             j = i - 1
-            while j >= 0 and events[j].get("type") == "narration":
-                narrations.append(events[j].get("content", ""))
+            while j >= 0 and events[j].get("type") in ("narration", "audience"):
+                if events[j].get("type") == "audience":
+                    audience = {k: events[j].get(k) for k in ("kind", "author", "votes")}
+                    audience["text"] = events[j].get("content", "")
+                else:
+                    narrations.append(events[j].get("content", ""))
                 j -= 1
             narrations.reverse()
             narration = " ".join(narrations).strip() if narrations else ""
@@ -163,6 +170,8 @@ def events_to_frontend_turns(events: list, seed_story: dict, conclusion_reason: 
             }
             if action_text:
                 turn_obj["actionText"] = action_text
+            if audience:
+                turn_obj["audience"] = audience
             turns.append(turn_obj)
             i += 1
             if action_text:
@@ -244,7 +253,10 @@ async def run_narrative_stream(scenario: dict, seed_story: dict, story_graph: Na
     speaker_keys = _speaker_keys(scenario)
     run_id = recorder.run_id if recorder else None
     resumed = bool(previous_turns)
-    yield f"data: {json.dumps({'type': 'meta', 'title': title, 'scenario': description, 'scenarioId': scenario['id'], 'source': 'live', 'runId': run_id, 'resumed': resumed})}\n\n"
+    # Live audience room: phones join with the code and send shouts / events into the story
+    room = live_room.create(scenario, language)
+    story_graph.config.room = room
+    yield f"data: {json.dumps({'type': 'meta', 'title': title, 'scenario': description, 'scenarioId': scenario['id'], 'source': 'live', 'runId': run_id, 'resumed': resumed, 'roomCode': room.code, 'hostKey': room.host_key})}\n\n"
 
     all_turns = list(previous_turns or [])
     if all_turns:
@@ -261,6 +273,8 @@ async def run_narrative_stream(scenario: dict, seed_story: dict, story_graph: Na
             if new_turns:
                 turns_sent = len(payload["turns"])
                 all_turns.extend(new_turns)
+                last = new_turns[-1]
+                room.on_turn(len(all_turns), last.get("speaker", ""), last.get("dialogue", ""))
                 if recorder:
                     recorder.checkpoint(all_turns, _state_dict(state), _action_count(all_turns))
                 yield f"data: {json.dumps({'type': 'turns', 'newTurns': new_turns})}\n\n"
@@ -277,6 +291,7 @@ async def run_narrative_stream(scenario: dict, seed_story: dict, story_graph: Na
         if recorder:
             recorder.event("error", content="Story run failed", error=error)
     finally:
+        room.close()
         last_story = {"title": title, "scenario": description, "scenarioId": scenario["id"],
                       "turns": all_turns, "conclusion": conclusion_reason}
         if recorder:
@@ -593,6 +608,72 @@ async def _continue_run_stream(run_id: int, headers: dict, principal: Principal 
     )
 
 
+# ─────────────────────────────── Live audience (shouts / events / votes) ───────────────────────────────
+# Public on purpose: the audience joins from their phones without an account. Abuse limits live in
+# src/live_room.py (length, per-client cooldown, queue size); the host can remove suggestions.
+
+def _room_or_error(code: str) -> live_room.Room:
+    try:
+        return live_room.get(code)
+    except live_room.RoomError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+
+
+def _client_id(request: Request) -> str:
+    """An anonymous audience member: the id their browser keeps, tied to their IP."""
+    ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+    cid = (request.headers.get("x-client-id") or "")[:64]
+    return hashlib.sha256(f"{ip}|{cid}".encode()).hexdigest()[:16]
+
+
+def _is_host(room: live_room.Room, request: Request) -> bool:
+    key = request.headers.get("x-host-key") or ""
+    return bool(key) and hmac.compare_digest(key, room.host_key)
+
+
+@app.get("/api/live/{code}")
+async def api_live_room(code: str, request: Request):
+    """Room state for the phone page and the host panel: last line, pending ideas (best first), applied ones."""
+    return _room_or_error(code).public(_client_id(request))
+
+
+@app.post("/api/live/{code}/suggest")
+async def api_live_suggest(code: str, request: Request, payload: dict = Body(...)):
+    """Send a shout (kind=shout) or a world event (kind=event). The host's go to the front of the queue."""
+    room = _room_or_error(code)
+    client = _client_id(request)
+    try:
+        s = room.submit(str(payload.get("kind") or ""), str(payload.get("text") or ""),
+                        str(payload.get("author") or ""), client, host=_is_host(room, request))
+    except live_room.RoomError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    return s.public(client)
+
+
+@app.post("/api/live/{code}/vote/{suggestion_id}")
+async def api_live_vote(code: str, suggestion_id: int, request: Request):
+    """Upvote an idea (tap again to take the vote back). The top idea enters the story at the next turn."""
+    room = _room_or_error(code)
+    client = _client_id(request)
+    try:
+        return room.vote(suggestion_id, client).public(client)
+    except live_room.RoomError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+
+
+@app.delete("/api/live/{code}/suggestions/{suggestion_id}")
+async def api_live_remove(code: str, suggestion_id: int, request: Request):
+    """Host only: remove an idea from the queue (moderation)."""
+    room = _room_or_error(code)
+    if not _is_host(room, request):
+        raise HTTPException(status_code=403, detail="Only the host can remove ideas.")
+    try:
+        room.remove(suggestion_id)
+    except live_room.RoomError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    return {"ok": True}
+
+
 # ─────────────────────────────── Saved runs (player library) ───────────────────────────────
 
 def _may_open_run(run: dict, visible: list[str] | None) -> bool:
@@ -706,40 +787,136 @@ async def api_admin_list_scenarios(principal: Principal = Depends(require_user))
             "writable": store.writable()}
 
 
-@app.post("/api/admin/scenarios/generate")
-async def api_admin_generate_scenario(payload: dict = Body(...), principal: Principal = Depends(require_user)):
-    """
-    "New with AI": stream progress while the model writes a full scenario from a short idea.
-    Events: progress {message}, done {id, title, warnings}, error {message}. Saved as a draft.
-    """
-    if not await db.ensure():
-        raise _http_error(store.ReadOnlyError())
-    brief = str(payload.get("brief", ""))
+_background_tasks: set = set()
+
+
+def _refund_later(principal: Principal, kind: str) -> None:
+    """Refund in its own task: it must finish even when the viewer's disconnect cancels the stream."""
+    task = asyncio.create_task(accounts.refund(principal, kind))
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
+
+async def _spend_cheap(request: Request, principal: Principal) -> None:
+    """Quota for the cheap wizard steps: per user (clarify kind) and per IP (guests are cheap to create)."""
+    accounts.throttle_ip(request, "wizard", 120, 3600)
+    try:
+        await accounts.spend(principal, "clarify")
+    except LimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e))
+
+
+def _brief_from(payload: dict) -> str:
+    brief = str(payload.get("brief", "")).strip()
+    if len(brief) < 10:
+        raise HTTPException(status_code=422, detail="Describe the scene in at least one sentence.")
+    return brief[:scenario_generator.MAX_BRIEF]
+
+
+def _answers_from(payload: dict) -> list:
+    answers = payload.get("answers") or []
+    if not isinstance(answers, list):
+        raise HTTPException(status_code=422, detail="answers must be a list")
+    return [a for a in answers[:8] if isinstance(a, dict)]
+
+
+async def _wizard_call(principal: Principal, coro):
+    """Run one cheap wizard step; a failed call gives the quota unit back."""
+    try:
+        return await coro
+    except ValueError as e:
+        await accounts.refund(principal, "clarify")
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        await accounts.refund(principal, "clarify")
+        print(f"[Wizard] Failed: {e!r}")
+        raise HTTPException(status_code=502, detail=scenario_generator.friendly_error(e))
+
+
+@app.post("/api/admin/scenarios/clarify")
+async def api_admin_clarify(request: Request, payload: dict = Body(...), principal: Principal = Depends(require_user)):
+    """New with AI, step 2: 0-5 questions about what the idea leaves open. Body {brief, ui_language}."""
+    brief = _brief_from(payload)
+    ui_language = str(payload.get("ui_language") or request.headers.get("x-ui-lang") or "en")[:5]
+    await _spend_cheap(request, principal)
+    return await _wizard_call(principal, scenario_generator.clarify(brief, ui_language))
+
+
+@app.post("/api/admin/scenarios/outline")
+async def api_admin_outline(request: Request, payload: dict = Body(...), principal: Principal = Depends(require_user)):
+    """New with AI, step 3: the outline (title, logline, setting, cast) to approve before the expensive build.
+    Body {brief, answers[{id, question, answer}], num_characters, note}."""
+    brief = _brief_from(payload)
     try:
         num_characters = int(payload.get("num_characters", 4))
     except (TypeError, ValueError):
         raise HTTPException(status_code=422, detail="num_characters must be a number")
+    await _spend_cheap(request, principal)
+    return await _wizard_call(principal, scenario_generator.outline(
+        brief, _answers_from(payload), num_characters, principal.region_name, str(payload.get("note") or "")))
+
+
+@app.post("/api/admin/scenarios/outline/character")
+async def api_admin_outline_character(request: Request, payload: dict = Body(...),
+                                      principal: Principal = Depends(require_user)):
+    """New with AI: replace one character of the outline. Body {blueprint, character_name, instruction}."""
+    if not isinstance(payload.get("blueprint"), dict):
+        raise HTTPException(status_code=422, detail="blueprint must be an object")
+    await _spend_cheap(request, principal)
+    character = await _wizard_call(principal, scenario_generator.replace_character(
+        payload["blueprint"], str(payload.get("character_name") or ""), str(payload.get("instruction") or "")))
+    return {"character": character}
+
+
+@app.post("/api/admin/scenarios/generate")
+async def api_admin_generate_scenario(payload: dict = Body(...), principal: Principal = Depends(require_user)):
+    """
+    "New with AI": stream progress while the model writes a full scenario from a short idea.
+    Body {brief, num_characters, blueprint?, answers?}: with `blueprint` (the outline approved in the wizard)
+    the design step is skipped. Events: progress {step, message, name?, role?}, done {id, title, warnings},
+    error {message}. Saved as a draft. The daily unit is given back if the build fails or is stopped.
+    """
+    if not await db.ensure():
+        raise _http_error(store.ReadOnlyError())
+    brief = _brief_from(payload)
+    try:
+        num_characters = int(payload.get("num_characters", 4))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="num_characters must be a number")
+    blueprint = payload.get("blueprint")
+    if blueprint is not None:
+        try:
+            blueprint = scenario_generator.clean_blueprint(blueprint)  # never trust the browser's shape
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=f"The outline is not valid: {e}")
+    answers = _answers_from(payload)
     try:
         await accounts.spend(principal, "generate")
     except LimitReached as e:
         raise HTTPException(status_code=429, detail=str(e))
 
     async def stream():
+        delivered = False
         try:
-            async for event in scenario_generator.generate_scenario(brief, num_characters, principal.region_name):
+            async for event in scenario_generator.generate_scenario(brief, num_characters, principal.region_name,
+                                                                    blueprint=blueprint, answers=answers):
                 if event["type"] == "done":
                     scenario = event["scenario"]
                     new_id = await store.unique_id(scenario["title"])
                     scenario.setdefault("region", principal.region)
                     await store.save_scenario(new_id, scenario, note="Generated with AI", create=True,
                                               owner_id=principal.user_id, status="draft")
+                    delivered = True
                     print(f"[Generator] Saved draft scenario '{new_id}'")
                     yield f"data: {json.dumps({'type': 'done', 'id': new_id, 'title': scenario['title'], 'warnings': event['warnings']})}\n\n"
                 else:
                     yield f"data: {json.dumps(event)}\n\n"
         except Exception as e:
             print(f"[Generator] Failed: {e!r}")
-            yield f"data: {json.dumps({'type': 'error', 'message': scenario_generator.friendly_error(e)})}\n\n"
+            yield f"data: {json.dumps({'type': 'error', 'message': scenario_generator.friendly_error(e), 'refunded': True})}\n\n"
+        finally:
+            if not delivered:  # failed, or the creator stopped it / closed the tab
+                _refund_later(principal, "generate")
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

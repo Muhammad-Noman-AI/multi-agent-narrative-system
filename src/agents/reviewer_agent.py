@@ -70,6 +70,12 @@ class ReviewerAgent(BaseAgent):
             world_state=world_state
         ) + languages.reviewer_note(language)
 
+        last_audience = state.world_state.get("_last_audience") or {}
+        if last_audience.get("turn") == state.current_turn + 1:
+            prompt += ("\n\nNOTE: The live audience just added this to the scene: "
+                       f"\"{last_audience.get('text')}\". It really happened. A line that reacts to it is "
+                       "correct and must not be rejected for mentioning it.")
+
         response = await self.generate_response(prompt)
 
         try:

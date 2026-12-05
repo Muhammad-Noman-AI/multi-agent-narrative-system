@@ -41,8 +41,8 @@ class DirectorAgent(BaseAgent):
         return "\n".join(char_lines)
 
     async def select_next_speaker(self, story_state: StoryState,
-                                   available_characters: List[str]) -> Tuple[str, str]:
-        """Decide who speaks next."""
+                                   available_characters: List[str], extra_note: str = "") -> Tuple[str, str]:
+        """Decide who speaks next. extra_note: appended to the prompt (e.g. a live audience intervention)."""
         if story_state.dialogue_history:
             recent_dialogue = "\n".join(
                 f"{turn.speaker}: {turn.dialogue}"
@@ -66,7 +66,7 @@ class DirectorAgent(BaseAgent):
             max_consecutive=self.config.max_consecutive_same_character
         )
 
-        response = await self.generate_response(prompt + narration_note(self.config.language))
+        response = await self.generate_response(prompt + extra_note + narration_note(self.config.language))
 
         try:
             cleaned_response = self._clean_json_response(response)
