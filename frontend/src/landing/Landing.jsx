@@ -8,9 +8,8 @@ import './landing.css'
 // WebGL is heavy: the scene loads after the text is on screen, in its own chunk.
 const LandingScene = lazy(() => import('./scene.jsx'))
 
-const SIGNUP = '/signup?next=/play' // no anonymous trial: Try now starts with an account
-const LOGIN = '/login'
-const STUDIO = '/signup?next=/studio'
+const TRY = '/studio' // no login for now: Try now opens the Studio on a guest session
+const PLAYER = '/play'
 
 /** Renders nothing if the 3D scene throws (no WebGL, lost context…): the page still works. */
 class SceneBoundary extends Component {
@@ -52,7 +51,7 @@ function Reveal({ children, delay = 0, as: Tag = 'div', className = '' }) {
 
 function TryNow({ label }) {
   return (
-    <a href={SIGNUP} className="lp-cta">
+    <a href={TRY} className="lp-cta">
       {label} <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
     </a>
   )
@@ -153,7 +152,6 @@ export default function Landing() {
           </nav>
           <div className="lp-header-actions">
             <LanguagePicker label={t.footer.language} />
-            <a href={LOGIN} className="lp-link">{t.nav.login}</a>
             <TryNow label={t.nav.tryNow} />
           </div>
         </div>
@@ -173,7 +171,6 @@ export default function Landing() {
               <Reveal delay={240}>
                 <div className="lp-actions">
                   <TryNow label={t.nav.tryNow} />
-                  <a href={LOGIN} className="lp-link is-underlined">{t.nav.login}</a>
                 </div>
               </Reveal>
               <Reveal delay={320}><p className="lp-mono-foot">{t.hero.foot}</p></Reveal>
@@ -264,7 +261,6 @@ export default function Landing() {
                 <p className="lp-lead">{t.final.sub}</p>
                 <div className="lp-actions">
                   <TryNow label={t.nav.tryNow} />
-                  <a href={LOGIN} className="lp-link is-underlined">{t.nav.login}</a>
                 </div>
               </Reveal>
             </div>
@@ -277,9 +273,8 @@ export default function Landing() {
                 <p className="lp-small">© 2026 {t.footer.rights}</p>
               </div>
               <nav className="lp-footer-nav" aria-label="Footer">
-                <a href={SIGNUP}>{t.footer.player}</a>
-                <a href={STUDIO}>{t.footer.studio}</a>
-                <a href={LOGIN}>{t.nav.login}</a>
+                <a href={PLAYER}>{t.footer.player}</a>
+                <a href={TRY}>{t.footer.studio}</a>
                 <LanguagePicker label={t.footer.language} />
               </nav>
             </div>

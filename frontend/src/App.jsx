@@ -3,7 +3,7 @@ import CrowdPanel, { AudienceBanner } from './live/CrowdPanel.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, RotateCcw, Volume2, Square, Settings, History, Home as HomeIcon, X, Loader2, StepForward } from 'lucide-react';
 import { Button } from './components/button';
-import { API_BASE, assetUrl, authHeaders, colorsFor, withViewToken } from './lib/api';
+import { API_BASE, assetUrl, authHeaders, colorsFor, renewSession, withViewToken } from './lib/api';
 import { LANGUAGES, setLanguage as setWebsiteLanguage, useLanguage as useWebsiteLanguage } from './i18n/i18n';
 import { PLAYER_TEXT } from './i18n/player';
 import { STORY_LANGUAGES, storyLanguageLabel } from './lib/countries';
@@ -154,7 +154,8 @@ export default function Home() {
   useEffect(() => {
     fetch(`${API_BASE}/api/auth/me`, { headers: authHeaders() })
       .then((res) => {
-        if (res.status === 401) { window.location.replace('/login?next=/play'); return null; }
+        // The saved guest session is no longer valid: start a new one and reload.
+        if (res.status === 401) { renewSession().then((t) => t && window.location.reload()); return null; }
         return res.ok ? res.json() : null;
       })
       .then((data) => { if (data?.user?.story_language) setLanguage(data.user.story_language); })
@@ -589,7 +590,7 @@ export default function Home() {
                   </Button>
                 </div>
                 <div className="mt-6 flex items-center justify-center gap-4 text-xs">
-                  <a href="/studio" className="flex items-center gap-1.5 text-gray-400! hover:text-amber-300!">
+                  <a href="/studio" className="flex items-center gap-1.5 text-gray-400 hover:text-amber-300">
                     <Settings className="w-3.5 h-3.5" /> {t.studio}
                   </a>
                   <label className="flex items-center gap-1.5 text-gray-400">

@@ -1,17 +1,19 @@
 """
-Kirdaar Studio accounts: sign-up and login, session tokens, who is calling, daily AI limits, and the
-super-admin's user dashboard.
+Kirdaar Studio sessions: anonymous guest sessions (no sign-up or login for now), session tokens, who is
+calling, daily AI limits, and the super-admin's user dashboard.
+
+Every browser gets its own guest user from POST /api/auth/guest, so private drafts, daily limits and
+ownership keep working. Email + password accounts were removed for now; they are in the git history.
 
 Tokens (sent as "Authorization: Bearer <token>"):
   <expiry>.<sig>               the super-admin, from the ADMIN_PASSWORD login (same format as before)
-  u.<user id>.<expiry>.<sig>   a user session (7 days)
+  u.<user id>.<expiry>.<sig>   a guest session (the token is the only identity, so it lasts 180 days)
   v.<user id>.<expiry>.<sig>   a short-lived "view" token for URLs (EventSource, <audio>): read and run only,
                                accepted only as ?token=..., never as a session
 
 User tokens are signed with AUTH_SECRET (falls back to a key derived from ADMIN_PASSWORD). Changing it
 logs every user out; changing ADMIN_PASSWORD logs the super-admin out.
 """
-import base64
 import hashlib
 import hmac
 import os
@@ -31,7 +33,7 @@ from . import languages
 from .models import Character, Scenario, StoryRun, UsageEvent, User
 
 ADMIN_TOKEN_TTL = 12 * 60 * 60
-USER_TOKEN_TTL = 7 * 24 * 60 * 60
+USER_TOKEN_TTL = 180 * 24 * 60 * 60  # a guest has no login to come back with: the token is the identity
 VIEW_TOKEN_TTL = 15 * 60
 LAST_SEEN_EVERY = 5 * 60  # seconds between last_seen_at writes per user
 
@@ -42,9 +44,7 @@ DAILY_LIMITS = {
     # Cheap "New with AI" steps (questions, outline, replace one character): generous, but not a free LLM proxy
     "clarify": int(os.getenv("USER_DAILY_CLARIFY", "40")),
 }
-ALLOW_SIGNUP = os.getenv("ALLOW_SIGNUP", "true").strip().lower() not in ("0", "false", "no", "off")
-MIN_PASSWORD_LENGTH = 8
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+GUEST_SESSIONS_PER_HOUR = 30  # per IP: stops one client minting guests to dodge the daily limits
 
 
 @dataclass(frozen=True)
@@ -68,31 +68,6 @@ SUPER_ADMIN = Principal(user_id=None, is_admin=True, name="Super admin")
 
 class LimitReached(Exception):
     """A user hit a daily limit. The message is shown to them as-is."""
-
-
-# ─────────────────────────────── passwords ───────────────────────────────
-
-def _b64(raw: bytes) -> str:
-    return base64.b64encode(raw).decode()
-
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
-    return f"scrypt$16384$8$1${_b64(salt)}${_b64(digest)}"
-
-
-def verify_password(password: str, stored: str) -> bool:
-    try:
-        algo, n, r, p, salt, digest = stored.split("$")
-        if algo != "scrypt":
-            return False
-        expected = base64.b64decode(digest)
-        actual = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt), n=int(n), r=int(r), p=int(p),
-                                dklen=len(expected))
-    except (ValueError, TypeError):
-        return False
-    return hmac.compare_digest(actual, expected)
 
 
 # ─────────────────────────────── tokens ───────────────────────────────
@@ -315,47 +290,20 @@ async def _require_db() -> None:
         raise HTTPException(status_code=503, detail="The database is not connected — accounts are unavailable.")
 
 
-@router.post("/api/auth/signup")
-async def signup(request: Request, payload: dict = Body(...)):
-    if not ALLOW_SIGNUP:
-        raise HTTPException(status_code=403, detail=msg("signup_closed"))
+@router.post("/api/auth/guest")
+async def guest(request: Request, payload: dict = Body(default={})):
+    """Start an anonymous session: a new user row with no password, so nobody can log in to it later."""
     await _require_db()
-    _throttle(f"signup:{_client_ip(request)}", 30, 3600)  # a venue or office shares one IP
-    email = str(payload.get("email", "")).strip().lower()
-    password = str(payload.get("password", ""))
-    name = str(payload.get("name", "")).strip()[:80]
-    if not EMAIL_RE.match(email) or len(email) > 254:
-        raise HTTPException(status_code=422, detail=msg("bad_email"))
-    if len(password) < MIN_PASSWORD_LENGTH:
-        raise HTTPException(status_code=422, detail=msg("short_password", n=MIN_PASSWORD_LENGTH))
-    if not name:
-        raise HTTPException(status_code=422, detail=msg("name_required"))
-    persona = _persona(payload, require_region=True)
+    _throttle(f"guest:{_client_ip(request)}", GUEST_SESSIONS_PER_HOUR, 3600)  # a venue or office shares one IP
+    persona = _persona(payload, require_region=False)
+    persona.setdefault("region", "")
+    persona.setdefault("region_name", "")
+    persona.setdefault("story_language", default_story_language(persona.get("region", "")))
     async with db.session() as s, s.begin():
-        if (await s.execute(select(User.id).where(User.email == email))).scalar_one_or_none() is not None:
-            raise HTTPException(status_code=409, detail=msg("email_taken"))
-        user = User(email=email, name=name, password_hash=hash_password(password),
+        user = User(email=f"guest-{secrets.token_hex(8)}@guest.invalid", name="Guest", password_hash="!",
                     last_seen_at=datetime.now(timezone.utc), **persona)
         s.add(user)
         await s.flush()
-        out = _user_out(user)
-    print(f"[Accounts] New user #{out['id']} ({email})")
-    return {**user_token(out["id"]), "user": out}
-
-
-@router.post("/api/auth/login")
-async def login(request: Request, payload: dict = Body(...)):
-    await _require_db()
-    email = str(payload.get("email", "")).strip().lower()
-    _throttle(f"login-ip:{_client_ip(request)}", 20, 900)
-    _throttle(f"login-email:{email}", 8, 900)
-    async with db.session() as s, s.begin():
-        user = (await s.execute(select(User).where(User.email == email))).scalar_one_or_none()
-        if user is None or not verify_password(str(payload.get("password", "")), user.password_hash):
-            raise HTTPException(status_code=401, detail=msg("wrong_login"))
-        if not user.is_active:
-            raise HTTPException(status_code=403, detail=msg("account_disabled"))
-        user.last_seen_at = datetime.now(timezone.utc)
         out = _user_out(user)
     return {**user_token(out["id"]), "user": out}
 
