@@ -1,6 +1,8 @@
 import { countryList, defaultLanguage } from './countries';
 
-export const API_BASE =import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+// Default: the API on port 8080 of whatever host served the page, so phones on the same Wi-Fi
+// (opening http://<laptop-ip>:5173/live/CODE) reach it too.
+export const API_BASE = import.meta.env.VITE_API_URL ?? `${window.location.protocol}//${window.location.hostname}:8080`;
 
 // Kirdaar Studio login, shared with the player so signed-in users see their own private scenarios.
 export const TOKEN_KEY = "narrative-admin-token";

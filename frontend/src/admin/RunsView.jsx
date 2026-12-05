@@ -81,6 +81,14 @@ function EventRow({ event }) {
           {d.world_state_updates && Object.keys(d.world_state_updates).length > 0 && <Collapsible label={tr("World changes")}><Json value={d.world_state_updates} /></Collapsible>}
         </div>
       );
+    case 'audience':
+      return (
+        <div className={`${base} bg-sky-500/10 border-sky-500/40`}>
+          <div className="flex items-center gap-2 text-xs font-semibold text-sky-300 mb-1"><Sparkles className="w-3.5 h-3.5" />
+            {d.kind === 'event' ? 'AUDIENCE EVENT' : 'CROWD SHOUT'} · {d.author}{d.votes ? ` · ${d.votes} votes` : ''}{d.from_host ? ' · host' : ''}</div>
+          <p className="text-sky-100 leading-relaxed">{event.content}</p>
+        </div>
+      );
     case 'dialogue':
       return (
         <div className={`${base} bg-sky-500/5 border-sky-500/20`}>

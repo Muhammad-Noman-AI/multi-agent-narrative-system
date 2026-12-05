@@ -203,3 +203,50 @@ export const STUDIO_TEXT = {
 export function useStudioText() {
   return STUDIO_TEXT[useLanguage()] ?? STUDIO_TEXT.en;
 }
+
+// "New with AI" wizard (StudioWizard.jsx). Languages without their own copy fall back to English per key.
+export const WIZARD_TEXT = {
+  en: {
+    title: 'New story with AI', close: 'Close',
+    steps: ['Idea', 'Questions', 'Outline', 'Build'],
+    stepLabel: (n, total, name) => `Step ${n} of ${total}: ${name}`,
+    resumeTitle: 'You have a draft from earlier', resume: 'Resume your draft', startOver: 'Start over',
+    idea: 'What happens?', ideaHelp: 'One or two sentences. Roman Urdu or English.',
+    placeholder: 'e.g. A lift gets stuck in a Karachi building: the landlord, a new tenant, the guard and an aunty who knows everything.',
+    surprise: 'Surprise me', characters: 'How many characters?',
+    hints: { place: 'Add where it happens', incident: 'What just went wrong?', who: 'Who is involved?', stuck: 'Why can’t they just leave?' },
+    hintGood: 'Good idea: place, incident and people are all there.',
+    next: 'Next', back: 'Back', thinking: 'Reading your idea…',
+    questionsTitle: 'A few questions first', questionsSub: 'Your answers steer the story. Skip anything and the AI decides.',
+    letAiDecide: 'Let AI decide', yourAnswer: 'Your answer…', assumptions: 'For the rest, the AI will assume:',
+    readyMsg: 'Your idea is detailed enough. No questions needed.', question: (i, n) => `Question ${i} of ${n}`,
+    makeOutline: 'Make the outline', outlining: 'Designing the outline…',
+    outlineTitle: 'Check the outline', outlineSub: 'Nothing expensive has run yet. Change anything, then build.',
+    name: 'Name', role: 'Role', goal: 'Main goal', fear: 'Fears', remove: 'Remove', replace: 'Change with AI',
+    replacePlaceholder: 'e.g. make this one a young lawyer', replaceGo: 'Change', replacing: 'Rewriting…',
+    addCharacter: 'Add a character', addPlaceholder: 'Who? e.g. a delivery rider who saw everything', add: 'Add',
+    reroll: 'Try a different outline', rerollPlaceholder: 'What should change? e.g. less serious', rerollGo: 'Redo outline',
+    build: 'Build the story', buildCost: 'Uses 1 of your daily AI stories. If the build fails or you stop it, it is given back.',
+    building: 'Building your story', stop: 'Stop', confirmStop: 'Stop building? Nothing is saved, and your daily AI story is given back.',
+    confirmClose: 'Close the wizard? Your idea, answers and outline are kept for next time.',
+    stepNames: { blueprint: 'Designing the story', blueprint_done: 'Story designed', characters: 'Writing the characters',
+      character_done: 'Character ready', prompts: 'Teaching the Director and Reviewer this scene' },
+    isReady: (name) => `${name} is ready`,
+    stopped: 'Stopped. Your daily AI story was given back.', failed: 'The build failed. Your daily AI story was given back.',
+    tryAgain: 'Try again',
+    resultTitle: 'Your story is ready', resultSub: 'It is saved as a private draft. Only you can see it until you ask to publish.',
+    cast: 'Cast', audition: 'Hear voice', auditionLine: (name) => `Main hoon ${name}. Ab dekhte hain kya hota hai.`,
+    warnings: 'Things to check', health: 'Story health', healthDone: (a, b) => `${a} of ${b} done`,
+    checks: { goals: 'Every character has 3 or more goals', inventory: 'Every character has things to use',
+      noWarnings: 'All prompts were adapted to this scene', images: 'Every character has a picture',
+      background: 'The scene has a background picture', review: 'Sent for review' },
+    openEditor: 'Open in editor', addImages: 'Add images', playPreview: 'Play it', submit: 'Submit for review',
+    submitted: 'Sent for review.', done: 'Done',
+    errors: { generic: 'Something went wrong. Your input is kept; try again.' },
+  },
+};
+
+export function useWizardText() {
+  const lang = useLanguage();
+  return { ...WIZARD_TEXT.en, ...(WIZARD_TEXT[lang] ?? {}) };
+}

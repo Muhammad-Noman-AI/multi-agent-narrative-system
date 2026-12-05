@@ -7,4 +7,6 @@ export default defineConfig({
   plugins: [
     react(), tailwindcss()
   ],
+  // Reachable from phones on the same Wi-Fi (audience page /live/<code>)
+  server: { host: true },
 })

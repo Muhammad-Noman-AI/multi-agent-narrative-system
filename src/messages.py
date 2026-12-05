@@ -45,6 +45,10 @@ MESSAGES = {
         "en": "You've used today's limit: {limit} AI stories per 24 hours. Please try again later.",
         "ur": "Aaj ki limit poori ho gayi: 24 ghante mein {limit} AI kahaniyan. Thodi der baad dobara try karein.",
         "hi": "आज की लिमिट पूरी हो गई: 24 घंटे में {limit} AI कहानियाँ। थोड़ी देर बाद फिर कोशिश कीजिए।"},
+    "limit_clarify": {
+        "en": "You've asked the AI for questions and outlines {limit} times in 24 hours. Please try again later.",
+        "ur": "24 ghante mein {limit} dafa AI se sawal aur outline maang chuke hain. Thodi der baad try karein.",
+        "hi": "24 घंटे में {limit} बार AI से सवाल और आउटलाइन माँग चुके हैं। थोड़ी देर बाद कोशिश कीजिए।"},
     "limit_run": {
         "en": "You've used today's limit: {limit} story runs per 24 hours. Please try again later.",
         "ur": "Aaj ki limit poori ho gayi: 24 ghante mein {limit} story runs. Thodi der baad dobara try karein.",

@@ -41,6 +41,8 @@ LAST_SEEN_EVERY = 5 * 60  # seconds between last_seen_at writes per user
 DAILY_LIMITS = {
     "generate": int(os.getenv("USER_DAILY_GENERATIONS", "3")),
     "run": int(os.getenv("USER_DAILY_RUNS", "10")),
+    # Cheap "New with AI" steps (questions, outline, replace one character): generous, but not a free LLM proxy
+    "clarify": int(os.getenv("USER_DAILY_CLARIFY", "40")),
 }
 GUEST_SESSIONS_PER_HOUR = 30  # per IP: stops one client minting guests to dodge the daily limits
 
@@ -199,6 +201,23 @@ async def spend(principal: Optional[Principal], kind: str) -> None:
         if used >= limit:
             raise LimitReached(msg(f"limit_{kind}", limit=limit))
         s.add(UsageEvent(user_id=principal.user_id, kind=kind))
+
+
+async def refund(principal: Optional[Principal], kind: str) -> None:
+    """Give back the newest unit of `kind` (the action failed or was stopped before it delivered anything)."""
+    if principal is None or principal.is_admin or principal.user_id is None or not await db.ensure():
+        return
+    async with db.session() as s, s.begin():
+        newest = (await s.execute(select(UsageEvent).where(
+            UsageEvent.user_id == principal.user_id, UsageEvent.kind == kind,
+            UsageEvent.created_at >= _since()).order_by(UsageEvent.created_at.desc()).limit(1))).scalar()
+        if newest is not None:
+            await s.delete(newest)
+
+
+def throttle_ip(request: Request, kind: str, limit: int, window: int) -> None:
+    """Per-IP limit on top of the per-user one (guest users are cheap to create)."""
+    _throttle(f"{kind}:{_client_ip(request)}", limit, window)
 
 
 async def emails_for(user_ids: List[int]) -> Dict[int, str]:

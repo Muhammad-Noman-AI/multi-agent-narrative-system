@@ -297,7 +297,21 @@ def _check_character(data: Dict):
             raise ValueError(f"missing '{key}'")
 
 
-def _character_prompt(blueprint: Dict, char: Dict, gold: Dict) -> str:
+def _answers_text(answers: Optional[List[Dict]]) -> str:
+    """The creator's answers to the wizard questions, as prompt text ('' if none / all skipped)."""
+    lines = []
+    for a in answers or []:
+        answer = a.get("answer")
+        if isinstance(answer, list):
+            answer = ", ".join(str(x) for x in answer if str(x).strip())
+        answer = str(answer or "").strip()
+        question = str(a.get("question") or a.get("id") or "").strip()
+        if answer and question:
+            lines.append(f"- {question[:200]}: {answer[:300]}")
+    return "\n".join(lines[:8])
+
+
+def _character_prompt(blueprint: Dict, char: Dict, gold: Dict, answers: Optional[List[Dict]] = None) -> str:
     examples = []
     for name in GOLD_PERSONA_EXAMPLES:
         g = scn.get_character(gold, name)
@@ -316,6 +330,7 @@ Dramatic engine: {json.dumps(blueprint['dramatic_engine'], ensure_ascii=False)}
 === THIS CHARACTER ===
 {json.dumps(char, indent=2, ensure_ascii=False)}
 
+{("=== THE CREATOR'S CHOICES (honour them) ===" + chr(10) + _answers_text(answers) + chr(10)) if _answers_text(answers) else ""}
 === THE OTHER CHARACTERS (this character does NOT know their names) ===
 {chr(10).join(others)}
 
@@ -443,13 +458,20 @@ def _event(kind: str, **data) -> Dict:
     return {"type": kind, **data}
 
 
-async def generate_scenario(brief: str, num_characters: int = 4, region_name: str = "") -> AsyncIterator[Dict]:
+async def generate_scenario(brief: str, num_characters: int = 4, region_name: str = "",
+                            blueprint: Optional[Dict] = None,
+                            answers: Optional[List[Dict]] = None) -> AsyncIterator[Dict]:
     """
     Yields progress events; the last one is {'type': 'done', 'scenario': {...}, 'warnings': [...]}.
     region_name (the author's country) sets the story there unless the idea names another place.
+    blueprint: an outline the creator approved in the wizard (from outline()); step 1 is then skipped.
+    It comes from the browser, so it is cleaned and validated here. answers: the wizard's questions + answers.
     """
     if not brief or len(brief.strip()) < 10:
         raise ValueError("Describe the scene in at least one sentence.")
+    if blueprint is not None:
+        blueprint = clean_blueprint(blueprint)
+        num_characters = len(blueprint["characters"])
     if not 2 <= num_characters <= 6:
         raise ValueError("Number of characters must be between 2 and 6.")
 
@@ -458,27 +480,36 @@ async def generate_scenario(brief: str, num_characters: int = 4, region_name: st
     gold = _gold()
     warnings: List[str] = []
 
-    yield _event("progress", step="blueprint", message=f"Designing the story and characters ({model_label})…")
-    idea = brief.strip()
-    if region_name:
-        idea += (f"\n\nThe author lives in {region_name}. Unless the idea above names another place, set the story "
-                 f"in {region_name}, with names, places, customs and speech that people there will recognise.")
-    blueprint = await _call_json(llm, sem, _blueprint_prompt(idea, num_characters, gold),
-                                 _check_blueprint(num_characters))
+    if blueprint is None:
+        yield _event("progress", step="blueprint", message=f"Designing the story and characters ({model_label})…")
+        blueprint = await _call_json(llm, sem, _blueprint_prompt(_idea_text(brief, answers, region_name), num_characters, gold),
+                                     _check_blueprint(num_characters))
     names = [c["name"] for c in blueprint["characters"]]
-    yield _event("progress", step="blueprint_done", message=f"“{blueprint['title']}” — {', '.join(names)}")
+    yield _event("progress", step="blueprint_done", message=f"“{blueprint['title']}” — {', '.join(names)}",
+                 title=blueprint["title"], names=names)
 
     # Step 2: characters (in parallel)
     yield _event("progress", step="characters", message="Writing deep personas…")
     char_tasks = {
-        c["name"]: asyncio.create_task(_call_json(llm, sem, _character_prompt(blueprint, c, gold), _check_character))
+        c["name"]: asyncio.create_task(_call_json(llm, sem, _character_prompt(blueprint, c, gold, answers), _check_character))
         for c in blueprint["characters"]
     }
+    roles = {c["name"]: c.get("role", "") for c in blueprint["characters"]}
     details: Dict[str, Dict] = {}
-    for coro in asyncio.as_completed(list(char_tasks.values())):
-        await coro
-        done = [n for n, t in char_tasks.items() if t.done() and not t.exception()]
-        yield _event("progress", step="characters", message=f"Personas: {len(done)}/{len(names)} done")
+    announced = set()
+    try:
+        for coro in asyncio.as_completed(list(char_tasks.values())):
+            await coro
+            done = [n for n, t in char_tasks.items() if t.done() and not t.cancelled() and not t.exception()]
+            for name in done:
+                if name not in announced:
+                    announced.add(name)
+                    yield _event("progress", step="character_done", name=name, role=roles.get(name, ""),
+                                 message=f"{name} is ready ({len(announced)}/{len(names)})")
+    finally:
+        for t in char_tasks.values():  # stopped or failed: don't keep paying for the other calls
+            if not t.done():
+                t.cancel()
     for name, task in char_tasks.items():
         details[name] = task.result()
 
@@ -545,3 +576,207 @@ async def generate_scenario(brief: str, num_characters: int = 4, region_name: st
     }
     scenario = scn.validate_scenario(scenario)
     yield _event("done", scenario=scenario, warnings=warnings)
+
+
+# ─────────────────────────────── wizard: questions → outline → build ───────────────────────────────
+
+UI_LANGUAGE_NAMES = {"en": "English", "ur": "Roman Urdu (Urdu written in English letters)", "hi": "Hindi (Devanagari)"}
+QUESTION_TYPES = ("single", "multi", "text")
+MAX_BRIEF = 2000
+TEXT_CAPS = {"title": 80, "subtitle": 120, "description": 2500, "logline": 400, "fallback_conclusion": 800}
+CHAR_CAPS = {"name": 60, "label": 100, "role": 120, "gender": 20, "description": 1200, "leverage": 300,
+             "vulnerability": 300, "fear": 300, "color": 20}
+
+
+def _idea_text(brief: str, answers: Optional[List[Dict]], region_name: str) -> str:
+    idea = brief.strip()[:MAX_BRIEF]
+    extra = _answers_text(answers)
+    if extra:
+        idea += "\n\nThe creator answered these questions about the story; follow their choices:\n" + extra
+    if region_name:
+        idea += (f"\n\nThe author lives in {region_name}. Unless the idea above names another place, set the story "
+                 f"in {region_name}, with names, places, customs and speech that people there will recognise.")
+    return idea
+
+
+def check_questions(data: Dict) -> None:
+    questions = data.get("questions")
+    if not isinstance(questions, list) or len(questions) > 5:
+        raise ValueError("'questions' must be a list of at most 5")
+    if not questions and not data.get("ready"):
+        raise ValueError("return 3-5 questions, or ready=true with zero questions if the idea is complete")
+    seen = set()
+    for i, q in enumerate(questions):
+        if not isinstance(q, dict):
+            raise ValueError(f"question {i + 1} must be an object")
+        for key in ("id", "text", "why", "type"):
+            if not str(q.get(key, "")).strip():
+                raise ValueError(f"question {i + 1} is missing '{key}'")
+        if q["type"] not in QUESTION_TYPES:
+            raise ValueError(f"question {i + 1}: type must be one of {QUESTION_TYPES}")
+        if q["id"] in seen:
+            raise ValueError("question ids must be unique")
+        seen.add(q["id"])
+        options = q.get("options") or []
+        if q["type"] != "text" and not (3 <= len(options) <= 5):
+            raise ValueError(f"question {i + 1}: give 3-5 suggested options")
+    if not isinstance(data.get("assumptions", []), list):
+        raise ValueError("'assumptions' must be a list of strings")
+
+
+def clean_questions(data: Dict) -> Dict:
+    out = []
+    for q in data.get("questions", [])[:5]:
+        out.append({"id": re.sub(r"[^a-z0-9_]+", "_", str(q["id"]).lower())[:40] or f"q{len(out) + 1}",
+                    "text": str(q["text"])[:200], "why": str(q["why"])[:200], "type": q["type"],
+                    "options": [str(o)[:80] for o in (q.get("options") or [])[:5] if str(o).strip()]})
+    return {"questions": out, "assumptions": [str(a)[:200] for a in data.get("assumptions", [])[:6]],
+            "ready": bool(data.get("ready")) or not out}
+
+
+def _clarify_prompt(brief: str, ui_language: str) -> str:
+    lang = UI_LANGUAGE_NAMES.get(ui_language, "English")
+    return f"""A creator wants to make a new scenario from this idea:
+
+\"\"\"{brief.strip()[:MAX_BRIEF]}\"\"\"
+
+Before anything is written, ask them the 3-5 questions whose answers would most change the story.
+Only ask about what the idea does NOT already answer. Pick from these areas, in this order of priority:
+- tone (comedy, tense, bittersweet...)
+- ending (resolved deal, open, twist...)
+- characters (who must be there; a role that is missing)
+- conflict focus (money, honour, blame, fear, love...)
+- register (street slang, polite, mixed)
+If the idea already answers almost everything, return zero questions and ready=true.
+
+Rules for every question:
+- text: short, friendly, specific to THIS idea (not generic). Max 15 words.
+- why: one short line on what it changes, e.g. "This changes how the ending is written".
+- type: "single" (pick one), "multi" (pick several) or "text" (short free answer).
+- options: 3-5 suggested answers written for THIS idea (for "text" too, as examples).
+- id: a short snake_case id like "tone" or "ending".
+assumptions: 1-4 short lines saying what you will assume about the parts you are not asking about.
+
+Write text, why, options and assumptions in {lang}.
+
+Return ONE JSON object: {{"questions": [{{"id", "text", "why", "type", "options": [...]}}], "assumptions": [...], "ready": false}}
+No markdown, no commentary."""
+
+
+async def clarify(brief: str, ui_language: str = "en") -> Dict:
+    """Wizard step 2: 0-5 questions adapted to what the idea leaves open. One cheap call."""
+    if not brief or len(brief.strip()) < 10:
+        raise ValueError("Describe the scene in at least one sentence.")
+    llm, _ = _build_llm()
+    data = await _call_json(llm, asyncio.Semaphore(1), _clarify_prompt(brief, ui_language), check_questions)
+    return clean_questions(data)
+
+
+def _cap(value, limit: int) -> str:
+    return str(value if value is not None else "").strip()[:limit]
+
+
+def clean_blueprint(bp: Dict) -> Dict:
+    """An outline that came back from the browser: cap every string, drop unknown keys, then validate it."""
+    if not isinstance(bp, dict):
+        raise ValueError("The outline must be an object.")
+    chars = bp.get("characters")
+    if not isinstance(chars, list) or not 2 <= len(chars) <= 6:
+        raise ValueError("The outline needs 2 to 6 characters.")
+    out = {k: _cap(bp.get(k), n) for k, n in TEXT_CAPS.items()}
+    setting = bp.get("setting")
+    out["setting"] = ({_cap(k, 40): _cap(v, 400) for k, v in list(setting.items())[:10]}
+                      if isinstance(setting, dict) else _cap(setting, 1000))
+    engine = bp.get("dramatic_engine") if isinstance(bp.get("dramatic_engine"), dict) else {}
+    out["dramatic_engine"] = {
+        **{k: _cap(engine.get(k), 500) for k in ("core_conflict", "why_no_one_can_leave", "currency_of_resolution", "ending_shape")},
+        "possible_complications": [_cap(x, 200) for x in (engine.get("possible_complications") or [])[:6]],
+    }
+    out["characters"] = []
+    for c in chars:
+        if not isinstance(c, dict):
+            raise ValueError("Every character must be an object.")
+        voice = c.get("voice") if isinstance(c.get("voice"), dict) else {}
+        out["characters"].append({
+            **{k: _cap(c.get(k), n) for k, n in CHAR_CAPS.items()},
+            "goals": [_cap(g, 200) for g in (c.get("goals") or [])[:6] if _cap(g, 200)],
+            "inventory": [_cap(i, 100) for i in (c.get("inventory") or [])[:6] if _cap(i, 100)],
+            "voice": {"voice": _cap(voice.get("voice"), 40), "rate": _cap(voice.get("rate"), 8), "pitch": _cap(voice.get("pitch"), 8)},
+        })
+    _check_blueprint(len(out["characters"]))(out)
+    return out
+
+
+def _outline_extra() -> str:
+    return ("\n\nAlso add a key \"logline\": 2 sentences that sell the story. And give every character a short "
+            "\"fear\" (one line: what they are most afraid of losing here).")
+
+
+async def outline(brief: str, answers: Optional[List[Dict]] = None, num_characters: int = 4,
+                  region_name: str = "", note: str = "") -> Dict:
+    """Wizard step 3: the blueprint only (title, logline, setting, cast), for the creator to approve. One call."""
+    if not brief or len(brief.strip()) < 10:
+        raise ValueError("Describe the scene in at least one sentence.")
+    if not 2 <= num_characters <= 6:
+        raise ValueError("Number of characters must be between 2 and 6.")
+    llm, _ = _build_llm()
+    idea = _idea_text(brief, answers, region_name)
+    if note.strip():
+        idea += f"\n\nThe creator saw a first outline and asked for this change: {note.strip()[:300]}"
+    prompt = _blueprint_prompt(idea, num_characters, _gold()).replace(
+        "Return ONE JSON object with exactly these keys: title, subtitle, description, setting, dramatic_engine,\ncharacters, fallback_conclusion.",
+        "Return ONE JSON object with exactly these keys: title, subtitle, logline, description, setting, dramatic_engine,\ncharacters, fallback_conclusion.") + _outline_extra()
+    data = await _call_json(llm, asyncio.Semaphore(1), prompt, _check_blueprint(num_characters))
+    return clean_blueprint(data)
+
+
+def _check_one_character(taken_names: List[str], taken_colors: List[str]):
+    def check(c: Dict):
+        for key in ("name", "label", "role", "description"):
+            if not str(c.get(key, "")).strip():
+                raise ValueError(f"missing '{key}'")
+        if str(c["name"]).strip() in taken_names:
+            raise ValueError(f"the name '{c['name']}' is already used by another character")
+        if len(c.get("goals") or []) < 3:
+            raise ValueError("give at least 3 goals")
+        if not c.get("inventory"):
+            raise ValueError("give 3-5 inventory items")
+    return check
+
+
+async def replace_character(blueprint: Dict, character_name: str, instruction: str) -> Dict:
+    """Wizard: rewrite ONE character of an outline following a plain instruction. Returns the new character."""
+    bp = clean_blueprint(blueprint)
+    old = next((c for c in bp["characters"] if c["name"] == character_name), None)
+    if old is None:
+        raise ValueError(f"No character called {character_name!r} in the outline.")
+    instruction = instruction.strip()[:300]
+    if len(instruction) < 3:
+        raise ValueError("Say how this character should change.")
+    others = [c for c in bp["characters"] if c is not old]
+    llm, _ = _build_llm()
+    prompt = f"""Rewrite ONE character of this scenario outline.
+
+=== SCENARIO ===
+{bp['title']} — {bp['subtitle']}
+{bp['description']}
+
+=== OTHER CHARACTERS (keep the cast balanced against them) ===
+{json.dumps(others, indent=2, ensure_ascii=False)}
+
+=== CHARACTER TO REPLACE ===
+{json.dumps(old, indent=2, ensure_ascii=False)}
+
+=== THE CREATOR'S INSTRUCTION ===
+{instruction}
+
+Return ONE JSON object for the new character with the same keys as the character above
+(name, label, role, gender, description, goals (4), inventory (3-5), leverage, vulnerability, fear, voice, color).
+The name must differ from the other characters' names. Color one of: {", ".join(scn.CHARACTER_COLORS)}.
+{VOICE_GUIDE}
+No markdown, no commentary."""
+    data = await _call_json(llm, asyncio.Semaphore(1), prompt,
+                            _check_one_character([c["name"] for c in others], [c.get("color") for c in others]))
+    # Validate as part of the whole outline (unique names, goals...)
+    new_bp = dict(bp, characters=[data if c is old else c for c in bp["characters"]])
+    return next(c for c in clean_blueprint(new_bp)["characters"] if c["name"] == str(data["name"]).strip())

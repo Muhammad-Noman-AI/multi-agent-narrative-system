@@ -38,6 +38,9 @@ class StoryConfig:
     # RunRecorder (src/run_recorder.py) that saves every event / LLM call of this run; None = not recorded
     recorder: object = None
 
+    # live_room.Room the audience sends shouts / events into (src/live_room.py); None = no audience
+    room: object = None
+
     @classmethod
     def from_scenario(cls, scenario: dict, language: str = "urdu") -> "StoryConfig":
         s = scenario.get("settings", {})
