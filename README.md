@@ -50,7 +50,8 @@ Unscripted fixes this in three ways:
 | | |
 |---|---|
 | **What it is** | A live story player where AI characters improvise a scene turn by turn |
-| **Who performs** | A Director, one AI per character, and a Reviewer that checks every line |
+| **AI agents** | 8 kinds in total: 3 perform the stories (Director, one Character agent per character, Reviewer) and 5 build new scenarios in Kirdaar Studio |
+| **Who performs** | A Director, one AI per character, and a Reviewer that checks every line: 4 to 8 agents per story |
 | **Languages** | Roman Urdu and English |
 | **Voices** | Every character speaks in their own voice, speed and pitch |
 | **Audience** | Joins from any phone with a QR code, no account needed |
@@ -79,14 +80,33 @@ From a rough idea to a story the whole room has watched, this is the full path.
 
 ## A team of AI agents
 
-Every story is performed by a small team of AI agents, each with one clear job.
+Unscripted has **8 kinds of AI agent**: 3 that perform the stories, and 5 that build new scenarios in Kirdaar Studio. Each has one clear job.
 
-| Agent | Its job |
-|---|---|
-| **Director** | Reads the scene, decides who speaks next, writes the narration, invents the twist, weaves in audience ideas, and decides when the story has earned its ending |
-| **Character agents** | One per character. Each thinks privately about what has changed, then talks, acts, or both, staying true to their personality, goals and memories |
-| **Reviewer** | A lifelong local of the scene's setting. Checks every line for realistic language, sensible amounts and reactions, repetition and believable actions, and sends weak lines back |
-| **Scenario builder** | Used by Kirdaar Studio. Asks questions, drafts the outline, and writes the full cast, personalities and instructions for a new scenario |
+### The story team (3 kinds of agent)
+
+These agents perform every live story together.
+
+| # | Agent | Its job |
+|---|---|---|
+| 1 | **Director** | Reads the scene and decides who speaks next. Writes the narration, invents the twist and weaves in audience ideas. Decides when the story has earned its ending, then writes the closing narration |
+| 2 | **Character agent** | One for each character. Each thinks privately about what has changed, then talks, acts, or both. It stays true to its own personality, goals, belongings and memories |
+| 3 | **Reviewer** | A lifelong local of the scene's setting. Checks every line for realistic language, sensible amounts and reactions, repetition and believable actions, and sends weak lines back to be rewritten |
+
+A story always has one Director, one Reviewer and one Character agent per character. With 2 to 6 characters, that means **4 to 8 agents perform each story**. *The Rickshaw Accident* has four characters (Saleem, Ahmed Malik, Constable Raza and Uncle Jameel), so **6 agents** perform it.
+
+### The Studio team (5 kinds of agent)
+
+These agents turn an idea into a new scenario in the **New with AI** wizard.
+
+| # | Agent | Its job |
+|---|---|---|
+| 4 | **Question writer** | Reads your idea and writes 3 to 5 questions about that idea in particular, such as who the underdog is, how it should end and what tone it should have |
+| 5 | **Outline writer** | Turns your idea and answers into an outline: title, logline, core conflict, why nobody can walk away, possible complications, and the cast with roles and goals. Redoes the outline when you ask, with your note |
+| 6 | **Character replacer** | Rewrites or adds a single character in the outline from a plain instruction, such as *"make her a retired judge"*, so the rest of the cast stays the same |
+| 7 | **Persona writer** | One for each character, all working at once. Writes the character's deep personality: how they think and talk, their tactics through the story, a comic flaw, forms of address, things they would never do, and their goals, belongings, leverage, weak spots and voice |
+| 8 | **Prompt writer** | One for each story instruction, all working at once (seven in total). Rewrites the Director, Reviewer and character instructions for the new scene so the story team knows how to play it |
+
+When a scenario is built, a Persona writer runs for every character and seven Prompt writers run alongside them. Everything they write is checked automatically, and anything that falls short goes back to the same agent with the exact problem to fix.
 
 ### How the agents work together
 
