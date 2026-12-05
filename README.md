@@ -1,611 +1,428 @@
-# Multi-Agent Narrative System
+# Unscripted
 
-**AI characters that argue, bargain, cry, bribe and improvise their way through a live street scene. Every run is a new story.**
+**Live, improvised street drama performed by a team of AI characters.**
 
-You describe a situation, for example *a rickshaw hits a BMW on Shahrah-e-Faisal, Karachi*. A cast of autonomous LLM agents plays it out turn by turn. Each agent has its own psychology, memory, goals and inventory. A **Director** agent narrates the scene and decides who speaks next, a **Reviewer** agent rejects lines that don't sound real, and the scene streams live to a web player with a different voice for each character.
+Unscripted takes a situation you describe, for example *a rickshaw hits a BMW on Shahrah-e-Faisal, Karachi*, and turns it into a story that is written and performed live, turn by turn, in front of you. Every character argues, bargains, pleads, bribes and improvises in their own voice, nobody follows a script, and no two runs ever end the same way.
 
-**The audience can join in.** While a story plays on the big screen, anyone in the room scans a QR code and sends crowd shouts or plot events from their phone. The most-voted idea lands in the very next turn: the Director narrates it and the characters react to it.
+Behind the scenes it is a **multi-agent system**: a Director runs the scene, each character is its own AI with a personality, memory and goals, and a Reviewer throws out any line a real person would never say. It is also a **live audience show**: while the story plays on a big screen, anyone in the room can scan a QR code and throw crowd shouts or plot twists into the scene from their phone. And with **Kirdaar Studio**, anyone can turn a one-line idea into a complete new scenario in a few minutes.
 
-Everything the agents see (story, characters, personas, prompts, settings, images) is stored in **Postgres** and edited in **Kirdaar Studio**, with full version history. A guided **New with AI** wizard turns a rough idea into a full scenario: it asks a few questions, shows an outline you can edit, then builds the cast live. **Every story run is recorded step by step**: each narration, dialogue with the character's hidden reasoning, reviewer verdict, action, audience intervention, world state and LLM prompt. Completed runs are replayed when the LLM is down.
+## Demo
 
-**Live at https://unscripted.quadgentics.com** (deployed automatically on every push to `main`).
+<!-- Add the demo video here -->
 
----
 
-## Table of contents
-1. [Highlights](#1-highlights)
-2. [How a story runs](#2-how-a-story-runs)
-3. [Quick start](#3-quick-start)
-4. [The story player](#4-the-story-player) · [4.1 Live audience](#41-live-audience)
-5. [Kirdaar Studio & the admin panel](#5-kirdaar-studio--the-admin-panel)
-6. [New scenario with AI](#6-new-scenario-with-ai)
-7. [Database, run records & offline replay](#7-database-run-records--offline-replay)
-8. [LLM models & resilience](#8-llm-models--resilience)
-9. [The story engine in depth](#9-the-story-engine-in-depth)
-10. [Configuration reference](#10-configuration-reference)
-11. [Scenario file format](#11-scenario-file-format)
-12. [API reference](#12-api-reference)
-13. [Project structure](#13-project-structure)
-14. [Deployment](#14-deployment)
-15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
-## 1. Highlights
+## Contents
 
-| | Feature | What it means |
-|---|---|---|
-| 🎭 | **Autonomous character agents** | Each character has a multi-paragraph persona (psychology, language register, tactics that change over the scene, a comic flaw, forms of address, hard "never do" rules), plus goals, inventory and a personal memory. |
-| 🎬 | **Director agent** | Picks who speaks next, narrates the scene with fresh sensory detail each turn, follows a 4-phase story arc, and decides when the story has earned its ending. |
-| 🌀 | **AI-generated twists** | At a set turn the Director invents a context-aware complication from what has happened so far, so every run gets a different twist. |
-| 🧐 | **Reviewer agent** | Checks every turn for realism, language register, logic and repetition. A rejected turn is regenerated once with the Reviewer's feedback. |
-| ✋ | **Open-ended actions** | Characters can do *anything* physical (grab keys, sit on the road, throw money, call a lawyer), and actions update a shared world state. |
-| 🔴 | **Live streaming player** | Turns stream in over Server-Sent Events, with typewriter dialogue, per-character TTS voices, auto-play, Roman Urdu / English modes and a scenario picker. |
-| 📣 | **Live audience** | Every live story opens a room with a QR code. People join from their phones (no account), send **shouts** or **events** and vote. The top idea is woven into the next turn, and a banner on screen credits who sent it. |
-| 🛠️ | **Admin panel** | Edit every story, character, persona and prompt from the browser. Placeholders are validated before saving, images are uploaded to the database, every save is versioned, and scenarios can be exported and imported. |
-| ✨ | **New with AI wizard** | Idea → tailored questions → editable outline → live build → result screen with voice previews and a health check. Produces a complete scenario (characters, deep personas and every prompt) using your own **gpt-oss** server or Gemini. |
-| 👤 | **Guest sessions & fair limits** | No sign-up: each browser gets a guest session. Daily limits per user (runs, generations, wizard steps) and per IP keep the shared API key safe, and a failed or stopped build gives its credit back. |
-| 💾 | **Everything in Postgres (Neon)** | Scenarios, characters, prompts, images and version history live in the database. JSON files in `scenarios/` are kept in sync as a backup. |
-| 📜 | **Every run recorded** | Each run gets a run number and a full timeline in admin → **Stories**: narration, twist, dialogue + reasoning, rejected drafts, reviewer verdicts, actions, world state, ending, and every LLM prompt/response. |
-| ♻️ | **Offline replay** | If the API key fails or the quota runs out, a completed run is replayed exactly as it was, turn by turn. |
-| 🛡️ | **Resilient LLM chain** | Gemini → backup Gemini models → OpenAI, with retries on rate limits, overload and network errors. |
+- [The problem it solves](#the-problem-it-solves)
+- [Unscripted at a glance](#unscripted-at-a-glance)
+- [The journey of a story](#the-journey-of-a-story)
+- [A team of AI agents](#a-team-of-ai-agents)
+- [What Unscripted does, in detail](#what-unscripted-does-in-detail)
+- [The screens](#the-screens)
+- [Principles Unscripted never breaks](#principles-unscripted-never-breaks)
+- [Fair use and daily limits](#fair-use-and-daily-limits)
+- [Who it is for](#who-it-is-for)
+- [What stays in your hands](#what-stays-in-your-hands)
+- [Stories you can play today](#stories-you-can-play-today)
+- [An evening with Unscripted](#an-evening-with-unscripted)
+- [Common questions](#common-questions)
+- [Glossary](#glossary)
 
 ---
 
-## 2. How a story runs
+## The problem it solves
 
-```
-                ┌──────────────────────── NarrativeGraph (LangGraph) ─────────────────────────┐
-                │                                                                             │
- scenario.json  │   ┌──────────────┐     ┌──────────────────┐     ┌──────────────┐            │
- (story, cast,  │   │   Director   │────▶│ Character agent  │────▶│   Reviewer   │            │
-  personas,  ──▶│   │ picks speaker│     │ reasoning +      │     │ realism /    │── reject ─┐│
-  prompts,      │   │ + narrates   │     │ dialogue +       │     │ logic /      │  (1 retry)││
-  settings)     │   │ (+ twist at  │     │ free-form action │◀────│ repetition   │◀──────────┘│
-                │   │  twist turn) │     └────────┬─────────┘     └──────────────┘            │
-  audience  ───▶│   └──────▲───────┘              │ memory + world state updated              │
-  (top-voted    │          │                      │                                           │
-   shout/event) │          │                      │                                           │
-                │          │                      ▼                                           │
-                │          │  continue   ┌──────────────────┐   conclude                      │
-                │          └─────────────│ Check conclusion │──────────▶ ending narration     │
-                │                        └──────────────────┘                                 │
-                └─────────────────────────────────────────────────────────────────────────────┘
-                        │ each reviewed turn                              │ completed story
-                        ▼                                                 ▼
-               FastAPI  /api/run/stream (SSE)  ──────▶  React player      Neon Postgres (replay when LLM is down)
-```
+Most AI storytelling feels flat. One model writes every character, so everyone sounds the same, nobody really wants anything, and the story drifts in circles. The audience can only sit and watch, and every story has to be written by hand before anyone can play it.
 
-1. The API loads a scenario (`scenarios/<id>/scenario.json`) and builds one agent per character, plus a Director and a Reviewer.
-2. **Director** reads the world state and recent dialogue, then picks the next speaker and writes the scene narration. If the live audience has an idea waiting, the top one is applied first and the Director must narrate it and pick the character it affects most (see [4.1](#41-live-audience)).
-3. **Character** gets its persona, goals, inventory, memory, what it already said and did, and which appeals the crowd is tired of. It replies with JSON: `reasoning`, `decision` (talk / act / both), `dialogue`, `action`.
-4. **Reviewer** approves or rejects. On a major rejection the character regenerates once with the feedback.
-5. The action is validated and applied to the **world state**, and every character's **memory** is updated.
-6. **Conclusion check** ends the story only when it has been earned (see [9.6](#96-conclusion-rules)).
-7. Each turn streams to the browser as it is produced. When the story completes, it is saved to the database.
+Unscripted fixes this in three ways:
+
+- **Every character is its own mind.** Each one has its own personality, memories, goals and belongings, and decides for itself what to say and do. The result feels like a real street argument, not a script.
+- **The audience is part of the show.** People in the room can shout at the characters or change the scene from their phones, and the story reacts on the very next turn.
+- **Anyone can create a story.** A short idea becomes a full cast, with deep personalities and fitting voices, without writing a single line of dialogue by hand.
 
 ---
 
-## 3. Quick start
+## Unscripted at a glance
 
-### Prerequisites
-- **Python 3.11+** and [**uv**](https://docs.astral.sh/uv/)
-- **Node.js 18+**
-- A **Google Gemini API key** (free tier works): [Google AI Studio](https://aistudio.google.com/app/apikey)
-- Optional: a Postgres database ([Neon](https://neon.tech) free tier recommended), an OpenAI key, a gpt-oss server
-
-### Install
-```bash
-git clone https://github.com/Muhammad-Noman-AI/multi-agent-narrative-system.git
-cd multi-agent-narrative-system
-
-uv sync                                   # Python dependencies
-npm install                               # root tools (concurrently)
-cd frontend && npm install && cd ..       # React app
-```
-
-### Configure
-```bash
-cp .env.example .env
-```
-Then set at least:
-```ini
-GOOGLE_API_KEY=your_gemini_key
-ADMIN_PASSWORD=choose-a-strong-password     # enables /admin
-AUTH_SECRET=a-long-random-string            # signs guest and admin session tokens
-DATABASE_URL=postgresql://...               # scenarios, guest users, images, every run, offline replay
-```
-> Keep secrets only in `.env` (git ignores it, and `env.env` too). Never paste keys into other tracked files.
-All options are listed in the [configuration reference](#10-configuration-reference).
-
-### Run
-```bash
-npm run dev
-```
-| Service | URL |
+| | |
 |---|---|
-| Landing page (Unscripted) | http://localhost:5173 |
-| Story player | http://localhost:5173/play |
-| Kirdaar Studio (your scenarios, New with AI) | http://localhost:5173/studio |
-| Super-admin panel | http://localhost:5173/admin |
-| Audience phone page | http://localhost:5173/live/CODE |
-| API | http://localhost:8080 |
-
-**Showing the live audience feature on phones:** the dev server listens on your network, so phones on the **same Wi-Fi** can open `http://<your-laptop-IP>:5173/live/CODE` or scan the QR code on the player. The frontend calls the API on the same host it was opened from (port 8080), so nothing else needs configuring. If phones can't connect, allow ports 5173 and 8080 through the laptop's firewall.
-
-Other ways to run:
-```bash
-npm run dev:api                                   # API only (port 8080)
-npm run dev:frontend                              # frontend only
-uv run python src/main.py                         # terminal only, default scenario
-uv run python src/main.py empty_buffet            # terminal only, another scenario
-uv run pytest tests -q                            # automated tests (no database or API key needed)
-```
-
-> **Using a different API port?** For example, if something else already uses 8080:
-> `uv run uvicorn src.api:app --reload --port 8081`, and create `frontend/.env` with `VITE_API_URL=http://localhost:8081`.
+| **What it is** | A live story player where AI characters improvise a scene turn by turn |
+| **Who performs** | A Director, one AI per character, and a Reviewer that checks every line |
+| **Languages** | Roman Urdu and English |
+| **Voices** | Every character speaks in their own voice, speed and pitch |
+| **Audience** | Joins from any phone with a QR code, no account needed |
+| **Creating stories** | Kirdaar Studio and the **New with AI** wizard turn an idea into a full scenario |
+| **Memory** | Every story is saved turn by turn, can be continued if it stops, and can be watched again |
+| **When the AI is down** | A finished story of the same scenario is replayed so the show goes on |
+| **Sign-up** | None. Every visitor gets a private guest session automatically |
+| **Live site** | https://unscripted.quadgentics.com |
 
 ---
 
-## 4. The story player
+## The journey of a story
 
-The start screen is a menu with three choices:
+From a rough idea to a story the whole room has watched, this is the full path.
 
-| Option | What happens |
-|---|---|
-| **Continue** | Shown when the selected scenario has an unfinished run (the AI stopped, the browser closed, the server restarted). The AI picks the **same run** back up from its last saved turn, with the same memories and world state, and the player jumps straight to that turn. |
-| **New story** | Pick a **scenario** (Kahani) and a **language** (Roman Urdu or English). The AI writes a brand-new story. |
-| **Purani stories** | Every saved run, newest first, for this scenario or all of them. Each shows **Poori** (complete) or **Adhoori** (unfinished), its turn count, language and date. **Play** watches it again; **Continue** is available on unfinished runs. |
-
-- **Live streaming:** turns appear as soon as the agents produce them (SSE).
-- **Scene view:** a full-screen background, the speaking character's image and name, and the Director's narration (expandable).
-- **Typewriter dialogue:** lines type out and any physical action is shown under the dialogue.
-- **Voices:** "Listen" reads the line aloud with the character's own voice, speed and pitch (Microsoft Edge TTS).
-- **Auto-play:** plays every turn with audio and advances by itself.
-- **Navigation:** Prev / Next, a progress bar and turn dots, plus a replay button.
-- **Character cards:** the whole cast along the bottom, with the current speaker highlighted.
-- **No images yet?** Characters without an image show coloured initials, and scenarios without a background get a plain dark scene.
-- **Menu** (🏠 in the controls, or after the ending) goes back to the start menu at any time.
-
-### 4.1 Live audience
-
-Every **live** story (not a replay) opens an audience room with a 5-letter code. The player shows a **Crowd panel** with a QR code, a send box for the host, and the queue of waiting ideas.
-
-```
- Phones (/live/CODE)                 API (in-memory room)                     Story engine
- ───────────────────                 ────────────────────                     ────────────
- send shout / event  ──POST──▶  queue: host ideas first,          before each turn the Director
- vote / unvote       ──POST──▶  then most votes, then oldest ───▶ takes the top idea, narrates it,
- see last line + used ideas ◀──GET──                               picks who reacts; every character
-                                                                    remembers it
-                                                                          │
- Big screen ◀──── banner: "From the crowd · <name> · 5 votes" + the idea ◀─┘
-```
-
-**On the phone** (no account needed): pick **Shout** (what the crowd yells, e.g. *"BMW wala bohat tez tha!"*) or **Event** (something that happens, e.g. *"Heavy rain starts"*), type up to 160 characters and send. Vote on other ideas with one tap (tap again to remove the vote). The page also shows the last line spoken and which ideas made it into the story.
-
-**On the big screen** the host can send ideas that skip the queue and remove anything inappropriate.
-
-**How an idea enters the story**
-1. Before each turn the top idea is taken from the queue.
-2. It is written into the world state (`crowd_shout_turn_N` or `event_turn_N`) and into every character's memory.
-3. The Director gets a note to narrate it and pick the most affected character. Any instructions inside the quoted text are ignored, so the crowd can't take over the prompts.
-4. The next speaker's prompt gets a **"JUST NOW, react to this first"** section.
-5. The Reviewer is told the event really happened, so lines that react to it aren't rejected.
-6. The run record gets an `audience` event, shown in admin → Stories.
-
-| Limit | Value |
-|---|---|
-| Text length | 160 characters |
-| Cooldown per person | 12 seconds |
-| Waiting ideas per room | 40 |
-| Room lifetime | 1 hour (closed when the story ends) |
-
-Audience members are told apart by a hash of their IP address and a browser id; the host is checked with a secret host key. Rooms live in the API process's memory, so run the API as **one process** (the default `uvicorn` command and the Dockerfile do).
+1. **Describe an idea.** A creator opens Kirdaar Studio, presses **New with AI** and writes the scene in a line or two, in Roman Urdu or English.
+2. **Shape it.** The AI asks a few questions about this particular idea, then shows an outline of the title, the conflict and the cast. The creator edits it until it feels right.
+3. **Build the cast.** The AI writes a deep personality, goals, belongings and a voice for every character, and tailors the Director and Reviewer to the scene.
+4. **Review and publish.** The creator adds pictures and submits the scenario. An admin plays it, polishes it if needed and publishes it for everyone.
+5. **Pick a story.** A viewer opens the player, chooses the scenario and a language, and starts a new story.
+6. **Let it play.** The Director sets the scene and the characters take turns speaking and acting, each in their own voice. The audience scans the QR code and sends ideas that land in the story as it unfolds.
+7. **Reach an ending.** Around the middle a twist arrives, the characters bargain their way to a resolution, and the Director closes the story only once it has truly earned its ending.
+8. **Keep it.** The story is saved step by step. Anyone can watch it again, an unfinished one can be continued, and admins can read exactly why every character did what they did.
 
 ---
 
-## 5. Kirdaar Studio & the admin panel
+## A team of AI agents
 
-**Kirdaar Studio (`/studio`)** is every visitor's own portal. There is no sign-up: the first visit creates an anonymous **guest session** (no password, so nobody else can log in to it) that lasts 180 days. Guests create scenarios with **New with AI**, edit their own drafts, and **submit** them for review; their drafts stay private until an admin publishes them. Daily limits apply per user (see [configuration](#10-configuration-reference)).
+Every story is performed by a small team of AI agents, each with one clear job.
 
-**The super-admin panel (`/admin`)** is opened with `ADMIN_PASSWORD`. If the variable is not set, it is disabled. Sessions last 12 hours, and changing the password logs everyone out. The admin sees every scenario, every user, the usage dashboard and every recorded run.
-
-| Tab | What you can edit |
+| Agent | Its job |
 |---|---|
-| **Story** | Status (Draft / Published), title, subtitle, story seed, setting details (JSON), background image |
-| **Characters** | Add or remove characters (minimum 2). Per character: name, display label, key, image upload, colour, short description, goals, inventory, **deep persona**, English-mode style, Reviewer notes (Urdu / English), repeated-appeal keywords, TTS voice / speed / pitch |
-| **Prompts** | All 9 templates: character main prompt, Roman Urdu rule, English rule, Director (pick speaker, twist, conclusion), Reviewer (Urdu, English), fallback ending. Placeholders can be inserted with one click. |
-| **Settings** | Max / min turns, twist turn, turns after twist, minimum physical actions, dialogue length, temperature |
-| **History** | Every saved version of the scenario, with a note ("Saved from admin panel", "Generated with AI", "Restored version 3"…). View any version and **Restore** it; a restore is saved as a new version, so nothing is ever lost |
+| **Director** | Reads the scene, decides who speaks next, writes the narration, invents the twist, weaves in audience ideas, and decides when the story has earned its ending |
+| **Character agents** | One per character. Each thinks privately about what has changed, then talks, acts, or both, staying true to their personality, goals and memories |
+| **Reviewer** | A lifelong local of the scene's setting. Checks every line for realistic language, sensible amounts and reactions, repetition and believable actions, and sends weak lines back |
+| **Scenario builder** | Used by Kirdaar Studio. Asks questions, drafts the outline, and writes the full cast, personalities and instructions for a new scenario |
 
-**Safety checks**
-- A prompt can't be saved with an unknown placeholder, a missing required placeholder, or broken `{ }` braces. This is checked in the browser and again on the server.
-- Unsaved changes are flagged, and the panel asks before you leave or switch scenarios.
-- The default scenario (`rickshaw_accident`) cannot be deleted.
+### How the agents work together
 
-**Scenarios**
-- **New** copies the current scenario, including its images.
-- **✨ New with AI** writes a brand new one (next section).
-- **Export** downloads a scenario as one JSON file with its images embedded; **Import** loads such a file (or a plain `scenario.json`) as a new scenario.
-- **Drafts** stay hidden from the player until their status is set to **Published**.
-- Changes are saved to the database and apply to the **next** story run, with no restart needed.
+On screen you only see a line of dialogue appear. Behind it, every turn goes through the same four steps.
 
-**Stories** (switch at the top of the panel)
-- A list of every run: run number, scenario, language, status, turns, whether it's in the replay pool. Filter by scenario, status (completed / incomplete / failed / aborted / running) and language.
-- Open a run to see its **timeline**, grouped by turn: the Director's narration and who it chose (and any anti-repetition override), the twist, each character's line with its **hidden reasoning** and decision, drafts the Reviewer rejected and why, actions (including rejected ones), the world state after each turn, the Director's conclusion checks, the ending and any errors.
-- **As shown to viewers** shows the final story; **LLM prompts** shows every prompt and response with model and latency.
-- Include or exclude a run from the offline replay pool, export it as JSON, or delete it. A run that is still generating updates live.
+**The Director looks at the scene.** It reads everything that has happened so far and chooses **who should speak next**. It never lets the same person speak twice in a row, and it breaks up two characters stuck in a back-and-forth so the rest of the cast gets involved. It then writes the **narration** for the moment, always adding something new you can see, hear or smell: the honking behind the stalled traffic, the smell of diesel, a vendor who has stopped to watch. If the audience has sent an idea, the Director narrates that first and picks the character it affects most.
 
-**Without a database** the panel opens read-only (a banner explains why): scenarios come from the backup JSON files and nothing can be saved.
+**The character thinks before speaking.** The chosen character remembers what they have said, what others have said to them, what has been done to them, what they are carrying and what they want. They reason privately about how the situation has changed and what to try next, then decide whether to **talk**, **act**, or **both**. Actions are open-ended: grabbing the car keys, sitting down in the middle of the road, pulling out a phone to record, slipping someone *chai pani*, calling a cousin "with connections". Characters also change tactics as the story goes on. The rickshaw driver might start by pleading, move on to winning over the crowd, and end by offering a compromise.
+
+**The Reviewer checks the line.** It asks: would a real person here talk like that? Does the amount of money make sense? Has this been said already? Does the action make sense? If the line fails badly, the character tries again with the Reviewer's feedback in hand.
+
+**The scene updates.** If someone took the keys, the keys are now taken. If someone started filming, everyone knows they are being recorded. If money changed hands, that is now part of the story. Every character remembers what just happened, and the next turn builds on it.
+
+Characters also notice when they are repeating themselves. If the rickshaw driver keeps saying *"mere bachche bhooke hain"* (my children are hungry), he is told the crowd is getting tired of hearing it, and has to find a new angle. That is what keeps a story moving forward instead of going in circles.
 
 ---
 
-## 6. New scenario with AI
+## What Unscripted does, in detail
 
-Click **✨ New with AI** in the Studio. A five-step wizard guides you, so you can check and steer the story **before** the expensive build runs.
+### 1. Plays a brand-new story every time
 
-| Step | What you do | Typical time |
-|---|---|---|
-| **1. Idea** | Describe the scene in a line or two, in Roman Urdu or English. Hints flag a brief that is too vague, **Surprise me** fills in an example, and chips pick 2–6 characters. | — |
-| **2. Questions** | Answer 3–5 questions the AI writes for *your* idea (who's the underdog, how should it end, what tone…). On a phone they come one per screen. | ~45 s |
-| **3. Outline** | Review the title, logline, core conflict and cast. Edit any name, role or goal; remove a character (minimum 2); **replace** one with an instruction ("make her a retired judge"); **add** one; or **redo** the whole outline with a note. | ~1 min |
-| **4. Build** | Watch character cards appear as each persona is finished. **Stop** at any time; **Try again** if it fails. | ~2 min |
-| **5. Result** | **Hear voice** for each character, read any warnings, and check the **health ring** (6 checks: every character has goals and inventory, no build warnings, character images, a background, submitted for review). Then **Play it**, **Submit for review**, or open it in the editor to add images. | — |
+This is the main experience: you pick a scene, and the AI writes and performs a brand-new story on the spot.
 
-Example idea:
+1. **Open the player.** The start menu shows up to three choices: **Continue**, **New story** and **Purani stories** (old stories).
+2. **Choose New story.** Pick a **Kahani** (scenario), for example *The Rickshaw Accident*, and a language: **Roman Urdu** for the full desi flavour, or **English**.
+3. **The scene opens.** A full-screen background of the location appears and the Director sets the scene: the heat, the traffic, the crowd gathering, who is standing where. The whole cast is lined up in cards along the bottom of the screen.
+4. **The characters take over.** Turn by turn, a character steps forward. Their picture and name light up, their line types out on screen, and any physical action appears just below it. Each turn appears the moment the AI has written it, so you are watching the story being invented live.
+5. **The story builds.** Stories follow a natural shape:
+   - **Setup:** everyone states their side. Who is at fault, who is hurt, who wants what.
+   - **Escalation:** arguments heat up, people take sides, threats and offers start flying.
+   - **Complication:** around the middle the Director drops in a **twist** that it invents from what has happened so far. A video of the accident goes viral, a senior officer arrives, it starts to rain. Because the twist is invented fresh each time, no two runs get the same one.
+   - **Climax and resolution:** the characters bargain their way to a deal, a payment, a confession or a walk-out.
+6. **The ending.** The story only ends once enough has happened, the twist has played out and everyone has had their say. The Director writes a closing narration, and you can replay it, go back to the menu, or start again. The same scenario will play out differently next time.
+
+| Control | What it does |
+|---|---|
+| **Listen** | Reads the current line aloud in the speaking character's voice |
+| **Auto-play** | Plays every turn with audio and moves on by itself, ideal for a big screen |
+| **Prev / Next** | Steps backwards and forwards through the turns |
+| **Progress bar and turn dots** | Show where you are in the story and let you jump around |
+| **Narration panel** | The Director's description of the scene, which you can expand to read in full |
+| **Replay** | Plays the story again from the beginning |
+| **Menu** | Returns to the start menu at any time |
+
+A brand-new scenario is playable straight away: characters without a picture appear as coloured initials, and a scene without a background uses a plain dark backdrop.
+
+### 2. Lets the audience steer the story
+
+Every live story (not a replay) automatically opens an **audience room**, so a whole room can steer the story together.
+
+1. **Start a new story on the big screen.** Put the player on a projector or TV and start a new story.
+2. **Show the Crowd panel.** The player shows a **QR code** and a short five-letter room code. Ask everyone to scan it with their phone camera.
+3. **Let the ideas come in.** Ideas appear in the panel's waiting list, sorted by votes, with the most popular at the top.
+4. **Watch the crowd change the story.** Before every turn, the top idea is dropped into the scene. The Director narrates it as something that really just happened, the character most affected reacts first, and every character remembers it for the rest of the story.
+5. **See who sent it.** A banner on the big screen shows the idea, who sent it and how many votes it got, for example *"From the crowd · Ayesha · 5 votes"*.
+
+As the host you can also **send your own ideas**, which jump straight to the front of the line, and **remove** anything inappropriate from the list. The room closes when the story ends, and the next story opens a new room with a new code.
+
+### 3. Works on any phone, with no account
+
+Joining as an audience member takes a few seconds.
+
+1. **Scan the QR code** on the big screen, or open the link and type the five-letter code.
+2. **Pick what to send:**
+   - **Shout:** something the crowd yells at the characters, for example *"BMW wala bohat tez tha"* (the BMW guy was going way too fast).
+   - **Event:** something that happens in the scene, for example *"Heavy rain starts"* or *"A TV reporter arrives"*.
+3. **Type it and send.** Up to 160 characters.
+4. **Vote** on other people's ideas with one tap, and tap again to take the vote back. The idea with the most votes goes into the story next.
+5. **Follow along.** Your phone shows the last line spoken and which crowd ideas have already made it into the story, so you can see yours land.
+
+To keep things fair, each person can send one idea every 12 seconds. If someone hides instructions to the AI inside a shout, they are ignored: the characters only ever hear it as something the crowd said.
+
+### 4. Picks up unfinished stories
+
+Sometimes a story stops halfway: the browser closes, the connection drops, or the AI hits a limit. Nothing is lost.
+
+1. Open the player and choose the same scenario.
+2. A **Continue** option appears on the start menu whenever that scenario has an unfinished story.
+3. Press it. The player jumps to the last saved turn and the AI picks up **the same story**, with the same memories and the same state of the scene: who has the keys, who is sitting on the road, what has been paid.
+4. The story carries on to a proper ending as if it had never stopped.
+
+Every turn is saved the moment it is written, so a story can always continue from exactly where it left off.
+
+### 5. Keeps every story to watch again
+
+1. Open the player and choose **Purani stories**.
+2. Every saved story is listed, newest first, for the current scenario or all of them. Each shows whether it is **Poori** (complete) or **Adhoori** (unfinished), how many turns it has, its language, and when it was played.
+3. Press **Play** to watch it again exactly as it happened, with voices and narration.
+4. On an unfinished story you can also press **Continue** to let the AI finish it.
+
+This is a good way to compare runs: the same scenario can end in a handshake one time and a trip to the police station the next.
+
+### 6. Turns an idea into a full scenario
+
+Open **Kirdaar Studio** and press **New with AI**. A five-step wizard turns a rough idea into a full, playable scenario, and you can check and steer it at every step before the full build runs.
+
+**Step 1: Describe the idea.** Write the scene in a line or two, in Roman Urdu or English, for example:
 
 > *Lahore ki shaadi mein khana waqt se pehle khatam ho gaya. Dulhe ka baap, caterer, dulhan ki phuppo aur photographer aamne saamne.*
+> (At a Lahore wedding the food runs out early. The groom's father, the caterer, the bride's aunt and the photographer face off.)
 
-- Your draft is saved in the browser: close the tab and the wizard offers to **resume** it.
-- Steps 2 and 3 use a cheap **clarify** allowance (`USER_DAILY_CLARIFY`, default 40/day, plus 120/hour per IP). Only step 4 uses a full **generation** credit (`USER_DAILY_GENERATIONS`), and that credit is **refunded** if the build fails or you stop it.
-- The outline you approve is length-checked on the server before any credit is spent.
-- Your answers are passed to every character's persona prompt, so the cast matches what you chose.
+Hints tell you if the idea is too vague to make a good story, **Surprise me** fills in an example, and you choose between **2 and 6** characters.
 
-The build then writes **everything**:
+**Step 2: Answer a few questions.** The AI writes **3 to 5 questions about your idea specifically**. Who is the underdog? Should it end in a deal, a scandal or a reconciliation? Comic or tense? Who is hiding something? On a phone they appear one per screen. Your answers shape every character that gets built.
 
-| Generated | Details |
+**Step 3: Review and edit the outline.** You see the **title**, a one-line **logline**, the **core conflict** (what everyone is fighting over and why nobody can simply walk away) and the **cast** with each character's name, role and goal. You can:
+
+- **edit** any name, role or goal,
+- **remove** a character (at least 2 must stay),
+- **replace** a character with an instruction, such as *"make her a retired judge"*,
+- **add** a new character,
+- **redo** the whole outline with a note, such as *"make it funnier"* or *"set it at night"*.
+
+**Step 4: Watch the build.** Character cards appear one by one as each is finished. Every character gets a detailed personality (how they think and talk, tactics for the early, middle and late story, a comic flaw, how they address the others, and things they would never do), goals, belongings, the leverage they hold, where they are vulnerable, a fitting **voice** with its own speed and pitch, and a card colour. The scenario also gets a title, an exact location, a scene-setting story seed, and Director and Reviewer instructions tailored to this scene. Every part is checked as it is made, and anything that falls short is redone automatically. You can **Stop** at any time, or **Try again** if something goes wrong.
+
+**Step 5: Check the result.** The result screen offers:
+
+- **Hear voice** for every character, so you can listen before playing,
+- any **warnings** worth a look,
+- a **health ring** of six checks: every character has goals, every character has belongings, no build warnings, character pictures added, a background added, and submitted for review.
+
+From here you can **Play it** straight away, open it in the editor to **add pictures**, or **Submit for review**. If you close the tab halfway through, the wizard remembers your progress and offers to **resume**.
+
+### 7. Lets creators fine-tune everything
+
+Every scenario you create lives in Kirdaar Studio as a private **draft**, visible only to you and the admins until it is published.
+
+| Tab | What you can change |
 |---|---|
-| Story | Title, subtitle (exact location), a 120–180 word story seed, setting details |
-| Dramatic engine | Core conflict, why nobody can leave, what the resolution is paid in, possible complications |
-| Characters | Name, label, description, goals, inventory, leverage, vulnerability, voice (gender-appropriate, with distinct speed and pitch), colour |
-| Deep personas | 350–550 words each, in the same structure as the built-in characters: psychology, language, tactics in four turn bands, situational intelligence, flaw, forms of address, "never do" rules. Also English style, appeal keywords and Reviewer notes |
-| Prompts | Director, Reviewer and character prompts rewritten for the new scene, with every placeholder kept intact |
+| **Story** | Title, subtitle, the story seed every character reads, the setting, and the background picture |
+| **Characters** | Add or remove characters (at least 2). For each: name, label, picture, card colour, short description, goals, belongings, full personality, English-mode speaking style, notes for the Reviewer, phrases they should not overuse, and their voice, speed and pitch |
+| **Prompts** | The instructions the Director, the Reviewer and the characters follow, with one-click buttons to insert the scene's details |
+| **Settings** | The longest and shortest a story can run, when the twist arrives, how many turns must follow it, how much physical action is needed before an ending, line length, and how adventurous the writing is |
+| **History** | Every saved version, each with a note |
 
-**How quality is kept high**
-- The built-in **Rickshaw scenario is shown to the model as the reference** it has to match in depth and specificity.
-- The work is split into focused steps: blueprint (your approved outline) → one call per character (in parallel) → one call per prompt (in parallel).
-- Every output is **checked automatically**, including required persona sections, minimum length, appeal format, placeholders and JSON braces. Anything that fails is sent back to the model with the exact problem, up to 2 times.
+A typical editing session looks like this:
 
-**Model:** your self-hosted **gpt-oss** server (`GPT_OSS_BASE_URL`). If that server is down, **Gemini** is used with its *own* models (`gemini-3.5-flash`, then lite models), so the story models' daily quota is untouched. Paid OpenAI is never used by the generator.
+1. **Open the scenario** in Kirdaar Studio.
+2. **Make changes** in any tab.
+3. **Save.** Studio warns you before you leave with unsaved changes, and will not save instructions that would break the story. Changes apply to the very next story you play.
+4. **Play-test** a few times in both languages and adjust.
+5. **Submit for review** when you are happy.
 
-The result is saved as a **Draft**. Add images, review it, then submit it (Studio) or set Status to **Published** (admin).
+Studio can also make a **copy** of a scenario (pictures included) to try a variation, **export** a scenario as a single file to back it up or share it, and **import** such a file as a new scenario.
+
+### 8. Keeps every version
+
+Every save creates a new version with a short note, such as "Saved from Studio", "Generated with AI" or "Restored version 3". Open the **History** tab to look at any earlier version and **Restore** it. A restore is saved as a new version too, so you can always undo an undo. Nothing is ever lost.
+
+### 9. Reviews and publishes
+
+Admins sign in to the admin panel and see every scenario from every creator, every guest, a usage overview and every story that has ever run.
+
+1. **Find submitted scenarios.** Drafts that creators have submitted appear alongside everything else.
+2. **Open and check.** Read the story seed and characters, listen to the voices, and play it once or twice.
+3. **Polish if needed.** Admins can edit anything, in the same tabs as Studio.
+4. **Publish.** Set the status to **Published** and the scenario appears in the player for everyone. Set it back to **Draft** to hide it again.
+
+The flagship *Rickshaw Accident* scenario is protected and cannot be deleted.
+
+### 10. Records every story step by step
+
+Every story is recorded, so admins can see exactly how and why it unfolded. Switch to **Stories** at the top of the admin panel.
+
+1. **Browse the list.** Each story has its own run number, scenario, language, status (completed, unfinished, failed, stopped or still running), number of turns, and whether it is used for replays. Filter by scenario, status or language.
+2. **Open its timeline.** Everything is grouped turn by turn:
+   - the Director's narration and who it chose to speak,
+   - the twist, and when it arrived,
+   - each character's line together with their **hidden reasoning**: what they were thinking and why they chose to talk, act or both,
+   - lines the Reviewer **rejected**, and why,
+   - every physical action, including ones that were not allowed,
+   - the state of the scene after each turn,
+   - audience shouts and events, and when they landed,
+   - the Director's checks on whether the story was ready to end,
+   - the ending.
+3. **Switch views.** **As shown to viewers** shows the story exactly as the audience saw it. **AI prompts** shows every instruction the AI received and every answer it gave.
+4. **Manage it.** Include or exclude the story from replays, download it, or delete it. A story still being written updates live as you watch.
+
+This is the best way to understand why a character did something surprising, or to fine-tune a scenario's personalities.
+
+### 11. Keeps the show going when the AI is down
+
+Unscripted is built so the show goes on even when the AI cannot be reached, for example when the day's AI allowance is used up.
+
+1. Before every new story, the app quickly checks that the AI is responding.
+2. If it is not, the app picks a **completed** story of the same scenario, in the same language where possible, and plays it back turn by turn exactly as it was first told, with voices and narration.
+3. Stories that have been replayed the least are picked first, so the audience sees some variety.
+
+Only finished, complete stories are used for replays. That is why it is worth playing each scenario a few times while the AI is working: it builds up a collection to fall back on.
+
+### 12. Speaks in every character's own voice
+
+Each character has a voice chosen to fit them, with its own speed and pitch. A desperate rickshaw driver talks fast, a senior officer speaks slowly and low, an aunt at a wedding sounds exactly as sharp as she should. Press **Listen** on any line, or turn on **Auto-play** to hear the whole story performed. Creators can try every voice with **Hear voice** in the wizard and change it later in the Characters tab.
 
 ---
 
-## 7. Database, run records & offline replay
+## The screens
 
-Set `DATABASE_URL` (any Postgres; Neon recommended). On startup the API brings the schema up to date with **Alembic** migrations, then imports anything it doesn't have yet.
-
-**What is stored**
-
-| Table | Contents |
+| Screen | What you do there |
 |---|---|
-| `scenarios` | Title, subtitle, story seed, setting, background image, status, story settings, current version |
-| `characters` | One row per character: persona, English style, goals, inventory, appeals, reviewer notes, voice, image, colour, order |
-| `prompts` | The 9 prompt templates of each scenario |
-| `images` | Image files themselves (served at `/api/images/<id>`; identical files are stored once) |
-| `scenario_versions` | A full snapshot of the scenario at every save, with a note |
-| `story_runs` | One row per run (the **run number**): scenario + version, language, status, start/end time, turns, actions, twist turn, ending, models used, LLM call count, error, replay-pool flag, times replayed, and the **checkpoint** (full story state after the last turn) with how often the run was continued |
-| `story_events` | Every step of a run, in order: `audience` (a crowd shout or event that was applied), `director_narration`, `twist`, `rejected_dialogue`, `review`, `dialogue` (+ reasoning, decision), `action`, `world_state`, `conclusion_check`, `conclusion`, `error` |
-| `users`, `usage_events` | Guest users and what each one used (runs, generations, wizard steps) for the daily limits |
-| `llm_calls` | Every prompt and response (story agents and the scenario generator): agent, model, latency, success/error. Kept for `LLM_LOG_RETENTION_DAYS` (default 30) |
-
-**How it behaves**
-- Events are written **as they happen** through a background queue, so recording never slows the story down. If a run stops halfway, what happened so far is kept, with status `failed` or `aborted`. Runs cut off by a server restart are marked `aborted` on the next start.
-- **Checkpoint after every turn:** the run's turns so far and its full story state (memories, world state, events) are saved after each turn. An unfinished run (`failed` / `aborted` / `incomplete` without an ending) can be **continued** from the player: the AI resumes the same run number from its last saved turn. When a story gets its ending the checkpoint is cleared, and the run can only be played again.
-- **Every run can be watched again** from the player's **Purani stories** list, complete or not.
-- A run is `completed` when it has an ending and no failed (`...`) turns. Only completed runs join the **replay pool**.
-- **When the LLM is down:** before a story starts, the API makes one tiny LLM call. If it fails (invalid key, exhausted quota, outage), a completed run of the same scenario is **replayed as-is**, turn by turn (`REPLAY_TURN_DELAY` seconds apart). Same language first, least-replayed first.
-- `GET /api/run/stream?mode=` `auto` (default: live, or replay if the LLM is down) · `live` (always generate) · `saved` (always replay).
-- **Files stay in sync:** every save is also written to `scenarios/<id>/scenario.json` as a backup (and for git). Scenario files that aren't in the database yet, such as ones added through git, are imported on startup. The database is never overwritten by files.
-- **If the database is unavailable,** the player keeps working from those JSON files (images fall back to initials), stories still run live but aren't recorded, and the admin panel is read-only. The app retries while Neon wakes up and reconnects later.
-- Manual import: `uv run python -m src.import_data` · manual migration: `uv run alembic upgrade head`.
-
-> Tip: run a few stories per scenario while your API key works, so the replay pool has something to fall back on.
+| **Landing page** | Find out what Unscripted is and jump into the player or the Studio |
+| **Story player** | Start, continue or rewatch stories, and host the live audience with the Crowd panel |
+| **Audience phone page** | Send shouts and events, vote, and follow the story from your phone |
+| **Kirdaar Studio** | Create scenarios with New with AI, edit your drafts and submit them for review |
+| **Admin panel** | Review and publish scenarios, edit anything, see usage, and read the full record of every story |
 
 ---
 
-## 8. LLM models & resilience
+## Principles Unscripted never breaks
 
-| Task | Model chain |
+1. **No scripts.** Every line is improvised by the character who says it, in the moment.
+2. **Every character is its own mind.** Characters only know what they have seen, heard and done, and they act on their own goals.
+3. **Realism first.** A line that a real person in that place would never say does not reach the screen.
+4. **Endings are earned.** A story does not end until enough has happened, the twist has played out and everyone has had their say.
+5. **The crowd's voice is heard, not obeyed.** Audience ideas become part of the scene, but nobody can take control of the characters through them.
+6. **Nothing is lost.** Every turn is saved, every version of a scenario is kept, and every story can be watched again.
+7. **The show goes on.** If the AI is unavailable, a finished story is replayed instead of a blank screen.
+
+---
+
+## Fair use and daily limits
+
+Because Unscripted is free and open to everyone, each guest has a daily allowance so nobody uses it all up.
+
+| What | Daily allowance |
 |---|---|
-| **Running a story** (Director, characters, Reviewer) | `GEMINI_MODEL` (default `gemini-2.5-flash`) → `GEMINI_FALLBACK_MODELS` (`gemini-2.5-flash-lite`, `gemini-flash-latest`) → OpenAI `OPENAI_MODEL` *(only if `OPENAI_API_KEY` is set)* |
-| **New with AI** | gpt-oss (`GPT_OSS_BASE_URL`) → `SCENARIO_GEMINI_MODEL` (`gemini-3.5-flash`) → `SCENARIO_GEMINI_FALLBACK_MODELS`. **Never OpenAI** |
+| New live stories | 10 per person |
+| Full AI scenario builds | 3 per person |
+| Wizard questions, outlines and character replacements | 40 per person |
 
-- **Retries:** rate limits (429), overload (503), network / DNS errors and empty responses are retried with increasing waits before moving on.
-- **Quota note:** Gemini's free tier limits requests **per model per day** (around 20 for `gemini-2.5-flash`), and one story uses 60+ calls. That's why the chain spans several models, and why the generator uses separate ones.
-- **OpenAI is paid.** Leave `OPENAI_API_KEY` empty if you'd rather fall back to saved stories than pay.
+- A build that fails or that you stop gives its credit back.
+- Wizard questions and outline edits use the lighter allowance. Only the final build uses a build credit.
+- Watching old stories and replays is always free.
+- Allowances reset every day.
 
 ---
 
-## 9. The story engine in depth
+## Who it is for
 
-### 9.1 Character memory
-Each character keeps a rolling memory of 20 entries: what it said, what others said, twists, and actions done to it. The last 10 entries go into its prompt, along with its own last 5 lines and every action it has already performed, so it doesn't repeat itself.
+| Who | What they get | Example |
+|---|---|---|
+| **Event hosts** | A live, interactive show the whole room can steer from their phones | A university fest runs *The Rickshaw Accident* on the main screen while hundreds of students vote on twists |
+| **Audiences** | A say in how the story turns out, with no app or account | A guest sends *"The BMW owner's mother calls"* and watches the scene change |
+| **Storytellers and writers** | A fast way to test characters, conflicts and endings | A writer builds a wedding scenario and runs it ten times to see which tensions work best |
+| **Teachers and trainers** | Realistic role-play of negotiation, conflict and persuasion | A class watches how each character changes tactics as the pressure builds |
+| **Curious viewers** | A new story every time they press play | Someone rewatches yesterday's run and compares it with today's |
 
-### 9.2 Open-ended actions
-Characters aren't limited to a menu. Any realistic physical action is allowed, and pattern matching turns it into world-state changes that later prompts can see:
+---
 
-| Action contains | World state |
+## What stays in your hands
+
+Unscripted improvises the stories, but people stay in charge of what goes out.
+
+- **Creators decide what they build.** You approve the outline before any character is written, and you can edit every word afterwards.
+- **Drafts stay private.** Nothing you create appears publicly until you submit it and an admin publishes it.
+- **Admins decide what is published.** Every public scenario has been reviewed by a person.
+- **Hosts moderate the crowd.** The host can remove any audience idea before it reaches the story, and can steer with their own ideas.
+- **You can always go back.** Any earlier version of a scenario can be restored at any time.
+
+---
+
+## Stories you can play today
+
+| Scenario | The setup |
 |---|---|
-| money / pay / give | `money_exchanged`, `money_from`, `money_to` |
-| bribe / chai_pani | `bribe_offered`, `bribe_from`, `bribe_to` |
-| challan / ticket / fine | `challan_written`, `challan_target` |
-| key / confiscate / snatch | `keys_confiscated`, `keys_taken_from` |
-| record / video / film | `being_recorded`, `recorder` |
-| block / stand_in_front | `vehicle_blocked`, `vehicle_blocked_by` |
-| show / display / hold_up | `{actor}_showed_something` |
-| call / phone / dial | `{actor}_made_call` |
-| chai / tea | `chai_offered` |
-| sit / ground / collapse | `{actor}_on_ground` |
-| push / shove / grab | `physical_confrontation_{actor}` |
-| cry / wail / sob | `{actor}_crying` |
-| whistle / blow | `whistle_blown` |
-| *anything else* | `action_{type}_{actor}` |
+| **The Rickshaw Accident** | A rickshaw hits a BMW on Shahrah-e-Faisal, Karachi. A desperate driver, an angry car owner, a traffic warden and the crowd: who pays, and how much? |
+| **Khaali Degche Aur Hungama** | The cooking pots are empty, the guests are hungry, and everyone has someone to blame |
+| **Empty Buffet** *(draft, AI-generated)* | A buffet runs dry before half the guests have eaten |
+| **The Stuck Lift** *(draft, AI-generated)* | A handful of strangers stuck in a lift, with tempers rising faster than the temperature |
 
-Validation only checks that the action has a type, that its target (if any) is an existing character, and that the actor isn't targeting itself.
-
-### 9.3 Reasoning layer
-Every character turn is structured JSON, which forces the model to think before it speaks:
-```json
-{
-  "reasoning": "What changed and what my strategy is this turn",
-  "decision": "talk | act | both",
-  "dialogue": "Spoken line, in character",
-  "action": { "type": "Grab_Keys", "target": "Ahmed Malik", "description": "What exactly I physically do" }
-}
-```
-
-### 9.4 Deep personas & anti-repetition
-- Personas change tactics by turn band (1–3, 4–6, 7–9, 10+), so characters escalate instead of looping.
-- **Appeal decay:** each character has appeal keywords (for example "mere bachche"). The engine counts how often each appeal has been used and tells the character the crowd is tiring of it: *Fresh → Used once → Tiring → Worn out*.
-- **Three layers against repetition:** code (no speaker twice in a row, no two-character ping-pong for 4+ turns), context (previous lines and actions shown with "say something new"), and the Reviewer.
-
-### 9.5 Director & twists
-- A 4-phase arc: **Setup (1–4) → Escalation (5–9) → Complication (10–15) → Climax & resolution (16+)**.
-- Narration must add at least one new sensory detail every turn.
-- At `twist_turn` (default 9) the Director **invents a twist** from the story so far. It updates the world state and every character's memory.
-
-### 9.6 Conclusion rules
-A story can only end after `min_turns` turns and `min_actions` physical actions, at least `post_twist_turns` turns after the twist, and on alternating turns until close to the limit. At `max_turns` it is always closed with a Director-written ending (or the scenario's fallback ending). The Director's prompt also requires a real deal, a twist, and every character to have spoken.
-
-### 9.7 Reviewer
-A lifelong local of the scene's setting who checks four things: **language realism** (per-character notes from the scenario), **logical consistency** (realistic amounts and reactions), **repetition**, and **action logic**. Major issues trigger one regeneration with the suggestion. Minor issues are logged only.
+Creators can add many more through Kirdaar Studio.
 
 ---
 
-## 10. Configuration reference
+## An evening with Unscripted
 
-All settings live in `.env` (copy from `.env.example`). Restart the API after changing it.
+Here is how all the pieces fit together at one event.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `GOOGLE_API_KEY` | — | Gemini key (stories, and generator fallback) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Main story model |
-| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash-lite,gemini-flash-latest` | Backup story models |
-| `OPENAI_API_KEY` | *(empty)* | Optional paid last-resort for stories |
-| `OPENAI_MODEL` | `gpt-5` | OpenAI model |
-| `ADMIN_PASSWORD` | *(empty = admin disabled)* | Admin panel password |
-| `AUTH_SECRET` | — | Random secret that signs guest and admin tokens |
-| `USER_DAILY_RUNS` | `10` | Live stories each user may start per day |
-| `USER_DAILY_GENERATIONS` | `3` | Full New with AI builds per user per day (refunded if a build fails or is stopped) |
-| `USER_DAILY_CLARIFY` | `40` | Wizard questions / outline / replace-character calls per user per day |
-| `DATABASE_URL` | *(empty = no database)* | Postgres URL (Neon: use the pooled connection string). Stores scenarios, images, versions and every run |
-| `REPLAY_TURN_DELAY` | `2.5` | Seconds between turns when replaying a saved run |
-| `LLM_LOG_ENABLED` | `true` | Store every LLM prompt and response |
-| `LLM_LOG_RETENTION_DAYS` | `30` | Delete logged prompts older than this (checked at startup and daily) |
-| `GPT_OSS_BASE_URL` | *(empty)* | Your gpt-oss server (OpenAI-compatible, e.g. `http://host:8000/v1`) |
-| `GPT_OSS_MODEL` | `gpt-oss-120b` | gpt-oss model name |
-| `GPT_OSS_API_KEY` | *(empty)* | gpt-oss server key, if it needs one |
-| `GPT_OSS_REASONING_EFFORT` | `medium` | `low` / `medium` / `high` |
-| `SCENARIO_GEMINI_MODEL` | `gemini-3.5-flash` | Generator's Gemini fallback |
-| `SCENARIO_GEMINI_FALLBACK_MODELS` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite` | More generator fallbacks |
-| `GPT_OSS_MAX_TOKENS` / `GPT_OSS_TIMEOUT` / `SCENARIO_GEN_PARALLEL` | `12000` / `600` / `3` | Optional generator tuning |
-
-Frontend: `frontend/.env` → `VITE_API_URL`. If unset, the frontend calls port 8080 on the same host the page was opened from (so phones on your Wi-Fi work). Production builds set it to `""` so the API is served from the same origin under `/api`.
-
-**Per-scenario story settings** (admin → Settings):
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `max_turns` | 20 | Story is always closed at this turn |
-| `min_turns` | 8 | No ending before this |
-| `twist_turn` | 9 | When the Director injects a twist |
-| `post_twist_turns` | 5 | Minimum turns after the twist |
-| `min_actions` | 5 | Physical actions needed before an ending |
-| `max_dialogue_length` | 250 | Length hint for each line |
-| `temperature` | 0.85 | Creativity (0–2) |
+1. **Before the event,** a creator opens Kirdaar Studio, types *"A wedding in Lahore runs out of food early"*, answers four questions (comic tone, the caterer is the underdog, it should end in an awkward deal), changes the bride's aunt into a retired schoolteacher in the outline, and builds it. They add pictures and submit it.
+2. **An admin** listens to the voices, plays it once and publishes it.
+3. **At the event,** the host puts the player on the projector, picks the wedding scenario in Roman Urdu and turns on **Auto-play**.
+4. **The room scans the QR code.** Someone sends *"The groom's friends start a dance-off"*, and it collects twelve votes. On the next turn the Director narrates the dhol starting up, the caterer uses the distraction to sneak in more naan, and the aunt is not impressed.
+5. **Around the middle,** the Director's own twist lands: the photographer has been livestreaming the whole argument.
+6. **The story ends** with the groom's father paying half the bill and the caterer promising free dessert at the walima. The room applauds.
+7. **Afterwards,** the admin opens the story in **Stories** and reads the hidden reasoning behind the caterer's naan trick, and anyone can rewatch it from **Purani stories**.
+8. **Next time,** the same scenario plays out completely differently.
 
 ---
 
-## 11. Scenario file format
+## Common questions
 
-Scenarios live in the database; each one is also mirrored to `scenarios/<id>/scenario.json` (the format below, also used by Export / Import). Images saved in the database are referenced as `/api/images/<id>`.
+**Why does the same scenario give different stories?**
+The characters improvise every line, the Director invents a fresh twist each time, and the audience can change everything. No two runs are alike.
 
-```jsonc
-{
-  "id": "rickshaw_accident",
-  "status": "published",                 // or "draft" (hidden from the player)
-  "title": "The Rickshaw Accident",
-  "subtitle": "Shahrah-e-Faisal, Karachi",
-  "description": "The story seed every agent sees…",
-  "setting": { "location": "…", "time": "…", "weather": "…", "crowd": "…" },
-  "background_image": "/img12.png",
-  "settings": { "max_turns": 20, "min_turns": 8, "twist_turn": 9, "…": "…" },
-  "characters": [{
-    "key": "saleem", "name": "Saleem", "label": "Saleem (Rickshaw Driver)",
-    "description": "…", "goals": ["…"], "inventory": ["…"],
-    "persona": "YOU ARE SALEEM — A DESPERATE RICKSHAW DRIVER. …",
-    "english_style": "…",
-    "appeals": { "Bachche/children appeal": ["bachche", "my kids", "…"] },
-    "review_notes_urdu": "…", "review_notes_english": "…",
-    "voice": { "voice": "hi-IN-MadhurNeural", "rate": "+15%", "pitch": "-4Hz" },
-    "image": "/img4.png", "color": "amber"
-  }],
-  "prompts": {
-    "character": "{persona}\n\n{context}\n…",
-    "character_language_urdu": "…", "character_language_english": "…",
-    "director_select_speaker": "…", "director_twist": "…", "director_conclusion": "…",
-    "reviewer_urdu": "…", "reviewer_english": "…",
-    "fallback_conclusion": "Plain-text ending used if the Director fails"
-  }
-}
-```
-Prompts are Python `str.format` templates: `{placeholder}` is filled by the engine, and literal braces are written `{{ }}`. The admin panel lists the allowed and required placeholders for each prompt.
+**Which language should I pick?**
+Roman Urdu gives the most authentic, colourful dialogue for the Pakistani scenarios. English works well for mixed audiences.
 
-Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hungama**, and the drafts **Empty Buffet** and **The Stuck Lift** (AI-generated).
+**The wizard says my idea is too vague.**
+Add who is involved, where it happens and what they are fighting about. *"A fight at a wedding"* is vague. *"The caterer and the groom's father argue when the biryani runs out"* works well.
+
+**Can I change a character after the build?**
+Yes. Open the scenario in Studio and edit anything in the Characters tab. If you change your mind, restore an earlier version from History.
+
+**Why is my scenario not in the public player?**
+Drafts stay private until an admin publishes them. Press **Submit for review** in Studio.
+
+**My idea did not show up in the story.**
+Only the top-voted idea is used each turn, so ask your friends to vote for it. Ideas also expire when the story ends.
+
+**The phone page says the story has ended.**
+The room closes when a story finishes. Ask the host to start a new story and scan the new QR code.
+
+**The voice does not play.**
+Voices need an internet connection. Check the connection and press **Listen** again.
+
+**I see "Daily limit reached".**
+You have used today's allowance. Failed or stopped builds do not count. Try again tomorrow, or watch old stories in the meantime.
 
 ---
 
-## 12. API reference
+## Glossary
 
-**Public**
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/scenarios` | Published scenarios |
-| GET | `/api/scenarios/{id}` | Player view of a scenario (no prompts) |
-| GET | `/api/images/{id}` | Image stored in the database |
-| GET | `/api/scenarios/{id}/images/{file}` | Legacy image file from `scenarios/<id>/images/` |
-| GET | `/api/run/stream?scenario=&lang=urdu\|english&mode=auto\|live\|saved` | Run a story as SSE: `meta`, `turns`, `conclusion`, `done`, `error` |
-| POST | `/api/run?scenario=&lang=` | Run a full story and return it at once (also writes `story_output.json`, `prompts_log.json`) |
-| GET | `/api/run/stream?continue_run=<run id>` | Continue an unfinished run from its last saved turn (sends the saved turns first, then new ones) |
-| GET | `/api/runs?scenario=&continuable=true\|false&limit=&offset=` | Saved runs for the player (every run with at least one turn), newest first |
-| GET | `/api/runs/{id}` | One saved run: turns + ending, to play again |
-| GET | `/api/story` | Last story |
-| GET | `/api/tts?text=&speaker=&scenario=` | MP3 speech in the character's voice |
-| POST | `/api/auth/guest` | Start a guest session → `{token}` (30 per IP per hour) |
-| GET | `/api/auth/me` | The current user and today's remaining limits |
-
-**Live audience** (no account; the `meta` event of a live stream carries `roomCode` and, for the host, `hostKey`)
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/live/{code}` | Room state: open/closed, waiting ideas with votes, last line, applied ideas |
-| POST | `/api/live/{code}/suggest` | `{kind: "shout"\|"event", text, author}`; the host sends header `X-Host-Key` to skip the queue |
-| POST | `/api/live/{code}/vote/{id}` | Toggle your vote on an idea |
-| DELETE | `/api/live/{code}/suggestions/{id}` | Remove an idea (host only) |
-
-**Studio & admin** (header `Authorization: Bearer <token>`: a guest token for your own scenarios, the admin token for everything)
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/admin/login` | `{password}` → `{token}` (valid 12 h) |
-| GET | `/api/admin/meta` | Placeholders per prompt, voices, colours, default settings, database status |
-| GET | `/api/admin/scenarios` | All scenarios including drafts |
-| GET / PUT / DELETE | `/api/admin/scenarios/{id}` | Read / validate + save / delete |
-| POST | `/api/admin/scenarios` | Create a copy: `{id, title, copy_from}` |
-| POST | `/api/admin/scenarios/clarify` | Wizard step 2: `{brief, ui_language}` → 3–5 questions for this idea |
-| POST | `/api/admin/scenarios/outline` | Wizard step 3: `{brief, answers, num_characters, note?}` → editable outline (blueprint) |
-| POST | `/api/admin/scenarios/outline/character` | Replace or add one character: `{blueprint, character_name, instruction}` |
-| POST | `/api/admin/scenarios/generate` | Build: `{brief, num_characters, blueprint?, answers?}` → SSE `progress`, `blueprint_done`, `character_done`, `done`, `error` (`refunded: true` when the credit was given back) |
-| POST | `/api/admin/scenarios/{id}/submit` | Submit a Studio draft for admin review |
-| POST | `/api/admin/scenarios/{id}/images` | Upload an image to the database: `{filename, data (base64)}` (PNG / JPG / WEBP, ≤ 5 MB) |
-| GET | `/api/admin/scenarios/{id}/versions` | Version history |
-| GET | `/api/admin/scenarios/{id}/versions/{v}` | One saved version |
-| POST | `/api/admin/scenarios/{id}/versions/{v}/restore` | Restore a version (saved as a new version) |
-| GET | `/api/admin/scenarios/{id}/export` | Download the scenario with embedded images |
-| POST | `/api/admin/scenarios/import` | Import an export (or plain `scenario.json`) as a new scenario |
-| GET | `/api/admin/runs?scenario=&status=&language=&limit=&offset=` | Recorded runs, newest first, with status counts |
-| GET | `/api/admin/runs/{id}` | A run with every event in order |
-| GET | `/api/admin/runs/{id}/llm-calls` | Every prompt/response of a run |
-| PATCH | `/api/admin/runs/{id}` | `{in_replay_pool: true\|false}` |
-| DELETE | `/api/admin/runs/{id}` | Delete a run with its events and prompts |
-
----
-
-## 13. Project structure
-
-```
-├── src/
-│   ├── api.py                  FastAPI: player, streaming, TTS, live audience, wizard, admin, replay fallback
-│   ├── live_room.py            Audience rooms: codes, queue, votes, cooldowns (in memory)
-│   ├── accounts.py             Guest sessions, admin login, daily limits + refunds, per-IP throttle
-│   ├── main.py                 Terminal runner (optional scenario id argument)
-│   ├── config.py               StoryConfig (built from a scenario's settings)
-│   ├── db.py                   Database connection + migrations on startup (async SQLAlchemy + asyncpg)
-│   ├── models.py               Tables: scenarios, characters, prompts, images, versions, runs, events, llm_calls
-│   ├── scenario_store.py       Scenarios in the database (+ JSON mirror, read-only fallback, versions, images, export/import)
-│   ├── run_recorder.py         Records every run step by step; replay picking; admin run queries
-│   ├── import_data.py          Imports scenario files + images and old saved stories into the database
-│   ├── scenarios.py            Validation, placeholder rules, JSON file format
-│   ├── scenario_generator.py   "New with AI": questions, outline, replace character, build, checks, gpt-oss → Gemini chain
-│   ├── schemas.py              Pydantic models: StoryState, CharacterProfile, DialogueTurn
-│   ├── story_state.py          Initial state, memories, goals, inventory
-│   ├── actions.py              Open-ended action validation + world-state effects
-│   ├── graph/narrative_graph.py   LangGraph loop, twist, anti-repetition, conclusion rules
-│   ├── agents/
-│   │   ├── base_agent.py       LLM chain + retries + logging
-│   │   ├── character_agent.py  Structured reasoning / dialogue / action
-│   │   ├── director_agent.py   Speaker choice, narration, twist, conclusion
-│   │   └── reviewer_agent.py   Realism / logic / repetition gate
-│   └── prompts/character_prompts.py   Builds character prompts from scenario templates
-├── alembic/                    Database migrations (run automatically on API start)
-├── scenarios/<id>/scenario.json (+ images/)   Backup/mirror of each scenario (source of truth: database)
-├── frontend/                   React 19 + Vite + Tailwind 4 + Framer Motion
-│   └── src/
-│       ├── App.jsx                 Story player (+ Crowd panel and audience banner)
-│       ├── live/                   LiveJoin.jsx (phone page) · CrowdPanel.jsx (host QR + queue) · liveApi.js
-│       ├── admin/                  AdminApp.jsx (Studio / admin) · StudioWizard.jsx (New with AI) · RunsView.jsx (Stories) · sse.js
-│       └── lib/api.js              API address, guest session
-├── tests/                      pytest: wizard checks, outline validation, quota spend + refunds
-├── deploy/                     remote-deploy.sh (runs on the server) · server-setup.sh (one-time setup)
-├── .github/workflows/deploy.yml   CI/CD: build + deploy on every push to main
-├── Dockerfile                  API container (port 7860)
-├── Technical_Report.md         Technical report (design and evaluation notes)
-└── .env.example                All configuration options
-```
-
----
-
-## 14. Deployment
-
-**Production: https://unscripted.quadgentics.com**, deployed by GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) on every push to `main`:
-
-1. **build:** checks the API compiles, builds the frontend with `VITE_API_URL=""` (same origin, API under `/api`), and packs both as a release.
-2. **deploy:** copies the release to the Oracle server over SSH and runs [`deploy/remote-deploy.sh`](deploy/remote-deploy.sh). It builds a new API Docker image, starts it on port 8010, waits for `/api/scenarios` to answer 200, and **rolls back automatically** to the previous image (`:prev`) if it doesn't. The frontend files are swapped in only after that.
-3. **check:** curls the public site and API.
-
-- Secrets live only on the server (`/opt/unscripted/.env`) and in repository secrets (`SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`). Logs are redacted because the repo is public.
-- The API runs as a single `uvicorn` process, which the live audience rooms need.
-- One-time server preparation: [`deploy/server-setup.sh`](deploy/server-setup.sh) adds the deploy key, creates the app folders and adds the site to **Caddy**, which serves the frontend and proxies `/api` to the container.
-
-**Elsewhere**
-- **API:** `docker build -t narrative . && docker run -p 7860:7860 --env-file .env narrative`.
-- **Frontend:** `cd frontend && npm run build`, then serve `frontend/dist` from any static host. Set `VITE_API_URL` to your API URL before building.
-- **Reverse proxy:** turn off response buffering for `/api/` so the story stream (SSE) arrives turn by turn.
-- **Database:** use Neon or any Postgres through `DATABASE_URL`. Scenarios, admin edits, images, history and every run live there, so nothing is lost when a host with an ephemeral disk (such as Hugging Face Spaces) restarts. Migrations run automatically on start.
-- Use a strong `ADMIN_PASSWORD` in production, and never commit `.env`.
-
----
-
-## 15. Troubleshooting
-
-| Symptom | Fix |
+| Term | Meaning |
 |---|---|
-| `ERR_CONNECTION_REFUSED` / "Connection lost" in the browser | The API isn't running, or runs on another port. Start it, and make sure `frontend/.env` → `VITE_API_URL` matches the port. |
-| `[Errno 98] Address already in use` | Another program uses the port (e.g. Docker on 8080). Use `--port 8081` and set `VITE_API_URL=http://localhost:8081`. |
-| `429 RESOURCE_EXHAUSTED` | Gemini's daily free quota is used up for that model. Wait, add more fallback models, set up gpt-oss for the generator, or rely on saved stories. |
-| `503 UNAVAILABLE … high demand` | Google's servers are overloaded, which is temporary. Retries and fallbacks handle most cases; otherwise try again in a few minutes. |
-| Dialogue shows `...` | Every model in the chain failed for that turn (quota, overload, network). Such stories are never saved. |
-| Admin login returns 503 | `ADMIN_PASSWORD` is not set in `.env`. Set it and restart the API. |
-| Admin says "Not logged in" after a restart | The session expired or the password changed. Log in again. |
-| `[DB] Could not connect` | Check `DATABASE_URL`. Neon can take a moment to wake up; the app retries and reconnects later. |
-| Admin shows "read-only" / save returns 503 | The database isn't connected. Fix `DATABASE_URL` and restart the API. |
-| A run stays "running" | It's still generating (the timeline updates live). Runs interrupted by a restart are marked `aborted` on the next start. |
-| "The AI is unavailable … no saved story" | The LLM is down and nothing is saved for that scenario yet. Run a few stories while the key works. |
-| Listen / voice doesn't play | Edge TTS needs internet access. A `403` from `speech.platform.bing.com` means an old `edge-tts`: run `uv sync` (needs 7.4.2 or newer). |
-| Phones can't open `/live/CODE` | Phone and laptop must be on the same Wi-Fi (guest/office networks often block device-to-device traffic). Use the laptop's IP, not `localhost`, and allow ports 5173 and 8080 through the firewall. |
-| "Wait a few seconds" when sending an idea | Each person can send one idea every 12 seconds. |
-| "This story has ended" / "No live story with that code" | The story finished, the room is older than 1 hour, or the API restarted (rooms are kept in memory). Start a new live story and share the new code. |
-| Studio says a session can't start | The guest session endpoint is rate limited (30 per IP per hour) or the database is down. Press retry, or check `DATABASE_URL`. |
-| "Daily limit reached" in the wizard | Raise `USER_DAILY_CLARIFY` / `USER_DAILY_GENERATIONS`, or wait until tomorrow. Failed and stopped builds don't count. |
-| `ModuleNotFoundError: src` | Run commands from the repo root. |
+| **Kahani** | A scenario: the situation, setting and cast a story is played from |
+| **Run** | One playthrough of a scenario, with its own run number |
+| **Turn** | One moment of the story: the Director's narration plus one character's line and action |
+| **Director** | The AI that runs the scene, chooses speakers, narrates, adds the twist and decides the ending |
+| **Reviewer** | The AI that checks every line for realism and sends weak lines back |
+| **Twist** | A complication the Director invents around the middle of the story |
+| **Shout** | Something an audience member makes the crowd yell at the characters |
+| **Event** | Something an audience member makes happen in the scene |
+| **Crowd panel** | The part of the player that shows the QR code and the waiting audience ideas |
+| **Kirdaar Studio** | The creator's workspace for building and editing scenarios |
+| **New with AI** | The five-step wizard that turns an idea into a full scenario |
+| **Draft / Published** | A draft is private; a published scenario appears in the player for everyone |
+| **Poori / Adhoori** | A complete / unfinished story in the Purani stories list |
+| **Purani stories** | The list of every saved story, ready to watch again |
+| **Health ring** | The six checks on the wizard's result screen that show whether a scenario is ready |
