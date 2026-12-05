@@ -100,6 +100,7 @@ export default function StartStory({ scenarios, initialId, onWrite }) {
         <p className="mt-3 text-bone/70 max-w-md">Pick a world. Its cast writes a new story the moment you press start, and no two runs end the same way.</p>
 
         <div role="radiogroup" aria-label="World" className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {scenarios.length === 0 && [0, 1].map((n) => <div key={n} aria-hidden="true" className="aspect-square rounded-xl bg-white/5 animate-pulse" />)}
           {scenarios.map((w) => {
             const on = w.id === world?.id;
             return (
