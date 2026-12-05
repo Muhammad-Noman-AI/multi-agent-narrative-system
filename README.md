@@ -4,7 +4,11 @@
 
 You describe a situation, for example *a rickshaw hits a BMW on Shahrah-e-Faisal, Karachi*. A cast of autonomous LLM agents plays it out turn by turn. Each agent has its own psychology, memory, goals and inventory. A **Director** agent narrates the scene and decides who speaks next, a **Reviewer** agent rejects lines that don't sound real, and the scene streams live to a web player with a different voice for each character.
 
-Everything the agents see (story, characters, personas, prompts, settings, images) is stored in **Postgres** and edited in an **admin panel**, with full version history. An AI can write a whole new scenario from a single sentence. **Every story run is recorded step by step**: each narration, dialogue with the character's hidden reasoning, reviewer verdict, action, world state and LLM prompt. Completed runs are replayed when the LLM is down.
+**The audience can join in.** While a story plays on the big screen, anyone in the room scans a QR code and sends crowd shouts or plot events from their phone. The most-voted idea lands in the very next turn: the Director narrates it and the characters react to it.
+
+Everything the agents see (story, characters, personas, prompts, settings, images) is stored in **Postgres** and edited in **Kirdaar Studio**, with full version history. A guided **New with AI** wizard turns a rough idea into a full scenario: it asks a few questions, shows an outline you can edit, then builds the cast live. **Every story run is recorded step by step**: each narration, dialogue with the character's hidden reasoning, reviewer verdict, action, audience intervention, world state and LLM prompt. Completed runs are replayed when the LLM is down.
+
+**Live at https://unscripted.quadgentics.com** (deployed automatically on every push to `main`).
 
 ---
 
@@ -12,8 +16,8 @@ Everything the agents see (story, characters, personas, prompts, settings, image
 1. [Highlights](#1-highlights)
 2. [How a story runs](#2-how-a-story-runs)
 3. [Quick start](#3-quick-start)
-4. [The story player](#4-the-story-player)
-5. [The admin panel](#5-the-admin-panel)
+4. [The story player](#4-the-story-player) · [4.1 Live audience](#41-live-audience)
+5. [Kirdaar Studio & the admin panel](#5-kirdaar-studio--the-admin-panel)
 6. [New scenario with AI](#6-new-scenario-with-ai)
 7. [Database, run records & offline replay](#7-database-run-records--offline-replay)
 8. [LLM models & resilience](#8-llm-models--resilience)
@@ -37,8 +41,10 @@ Everything the agents see (story, characters, personas, prompts, settings, image
 | 🧐 | **Reviewer agent** | Checks every turn for realism, language register, logic and repetition. A rejected turn is regenerated once with the Reviewer's feedback. |
 | ✋ | **Open-ended actions** | Characters can do *anything* physical (grab keys, sit on the road, throw money, call a lawyer), and actions update a shared world state. |
 | 🔴 | **Live streaming player** | Turns stream in over Server-Sent Events, with typewriter dialogue, per-character TTS voices, auto-play, Roman Urdu / English modes and a scenario picker. |
+| 📣 | **Live audience** | Every live story opens a room with a QR code. People join from their phones (no account), send **shouts** or **events** and vote. The top idea is woven into the next turn, and a banner on screen credits who sent it. |
 | 🛠️ | **Admin panel** | Edit every story, character, persona and prompt from the browser. Placeholders are validated before saving, images are uploaded to the database, every save is versioned, and scenarios can be exported and imported. |
-| ✨ | **New with AI** | Turn a one-line idea into a complete, production-ready scenario (characters, deep personas and every prompt), using your own **gpt-oss** server. |
+| ✨ | **New with AI wizard** | Idea → tailored questions → editable outline → live build → result screen with voice previews and a health check. Produces a complete scenario (characters, deep personas and every prompt) using your own **gpt-oss** server or Gemini. |
+| 👤 | **Guest sessions & fair limits** | No sign-up: each browser gets a guest session. Daily limits per user (runs, generations, wizard steps) and per IP keep the shared API key safe, and a failed or stopped build gives its credit back. |
 | 💾 | **Everything in Postgres (Neon)** | Scenarios, characters, prompts, images and version history live in the database. JSON files in `scenarios/` are kept in sync as a backup. |
 | 📜 | **Every run recorded** | Each run gets a run number and a full timeline in admin → **Stories**: narration, twist, dialogue + reasoning, rejected drafts, reviewer verdicts, actions, world state, ending, and every LLM prompt/response. |
 | ♻️ | **Offline replay** | If the API key fails or the quota runs out, a completed run is replayed exactly as it was, turn by turn. |
@@ -57,7 +63,9 @@ Everything the agents see (story, characters, personas, prompts, settings, image
   prompts,      │   │ + narrates   │     │ dialogue +       │     │ logic /      │  (1 retry)││
   settings)     │   │ (+ twist at  │     │ free-form action │◀────│ repetition   │◀──────────┘│
                 │   │  twist turn) │     └────────┬─────────┘     └──────────────┘            │
-                │   └──────▲───────┘              │ memory + world state updated              │
+  audience  ───▶│   └──────▲───────┘              │ memory + world state updated              │
+  (top-voted    │          │                      │                                           │
+   shout/event) │          │                      │                                           │
                 │          │                      ▼                                           │
                 │          │  continue   ┌──────────────────┐   conclude                      │
                 │          └─────────────│ Check conclusion │──────────▶ ending narration     │
@@ -69,7 +77,7 @@ Everything the agents see (story, characters, personas, prompts, settings, image
 ```
 
 1. The API loads a scenario (`scenarios/<id>/scenario.json`) and builds one agent per character, plus a Director and a Reviewer.
-2. **Director** reads the world state and recent dialogue, then picks the next speaker and writes the scene narration.
+2. **Director** reads the world state and recent dialogue, then picks the next speaker and writes the scene narration. If the live audience has an idea waiting, the top one is applied first and the Director must narrate it and pick the character it affects most (see [4.1](#41-live-audience)).
 3. **Character** gets its persona, goals, inventory, memory, what it already said and did, and which appeals the crowd is tired of. It replies with JSON: `reasoning`, `decision` (talk / act / both), `dialogue`, `action`.
 4. **Reviewer** approves or rejects. On a major rejection the character regenerates once with the feedback.
 5. The action is validated and applied to the **world state**, and every character's **memory** is updated.
@@ -88,7 +96,7 @@ Everything the agents see (story, characters, personas, prompts, settings, image
 
 ### Install
 ```bash
-git clone https://github.com/fun33333/multi-agent-narrative-system.git
+git clone https://github.com/Muhammad-Noman-AI/multi-agent-narrative-system.git
 cd multi-agent-narrative-system
 
 uv sync                                   # Python dependencies
@@ -104,8 +112,10 @@ Then set at least:
 ```ini
 GOOGLE_API_KEY=your_gemini_key
 ADMIN_PASSWORD=choose-a-strong-password     # enables /admin
-DATABASE_URL=postgresql://...               # scenarios, admin edits, images, every run, offline replay
+AUTH_SECRET=a-long-random-string            # signs guest and admin session tokens
+DATABASE_URL=postgresql://...               # scenarios, guest users, images, every run, offline replay
 ```
+> Keep secrets only in `.env` (git ignores it, and `env.env` too). Never paste keys into other tracked files.
 All options are listed in the [configuration reference](#10-configuration-reference).
 
 ### Run
@@ -116,8 +126,12 @@ npm run dev
 |---|---|
 | Landing page (Unscripted) | http://localhost:5173 |
 | Story player | http://localhost:5173/play |
-| Kirdaar Studio (admin) | http://localhost:5173/admin |
+| Kirdaar Studio (your scenarios, New with AI) | http://localhost:5173/studio |
+| Super-admin panel | http://localhost:5173/admin |
+| Audience phone page | http://localhost:5173/live/CODE |
 | API | http://localhost:8080 |
+
+**Showing the live audience feature on phones:** the dev server listens on your network, so phones on the **same Wi-Fi** can open `http://<your-laptop-IP>:5173/live/CODE` or scan the QR code on the player. The frontend calls the API on the same host it was opened from (port 8080), so nothing else needs configuring. If phones can't connect, allow ports 5173 and 8080 through the laptop's firewall.
 
 Other ways to run:
 ```bash
@@ -125,6 +139,7 @@ npm run dev:api                                   # API only (port 8080)
 npm run dev:frontend                              # frontend only
 uv run python src/main.py                         # terminal only, default scenario
 uv run python src/main.py empty_buffet            # terminal only, another scenario
+uv run pytest tests -q                            # automated tests (no database or API key needed)
 ```
 
 > **Using a different API port?** For example, if something else already uses 8080:
@@ -152,11 +167,49 @@ The start screen is a menu with three choices:
 - **No images yet?** Characters without an image show coloured initials, and scenarios without a background get a plain dark scene.
 - **Menu** (🏠 in the controls, or after the ending) goes back to the start menu at any time.
 
+### 4.1 Live audience
+
+Every **live** story (not a replay) opens an audience room with a 5-letter code. The player shows a **Crowd panel** with a QR code, a send box for the host, and the queue of waiting ideas.
+
+```
+ Phones (/live/CODE)                 API (in-memory room)                     Story engine
+ ───────────────────                 ────────────────────                     ────────────
+ send shout / event  ──POST──▶  queue: host ideas first,          before each turn the Director
+ vote / unvote       ──POST──▶  then most votes, then oldest ───▶ takes the top idea, narrates it,
+ see last line + used ideas ◀──GET──                               picks who reacts; every character
+                                                                    remembers it
+                                                                          │
+ Big screen ◀──── banner: "From the crowd · <name> · 5 votes" + the idea ◀─┘
+```
+
+**On the phone** (no account needed): pick **Shout** (what the crowd yells, e.g. *"BMW wala bohat tez tha!"*) or **Event** (something that happens, e.g. *"Heavy rain starts"*), type up to 160 characters and send. Vote on other ideas with one tap (tap again to remove the vote). The page also shows the last line spoken and which ideas made it into the story.
+
+**On the big screen** the host can send ideas that skip the queue and remove anything inappropriate.
+
+**How an idea enters the story**
+1. Before each turn the top idea is taken from the queue.
+2. It is written into the world state (`crowd_shout_turn_N` or `event_turn_N`) and into every character's memory.
+3. The Director gets a note to narrate it and pick the most affected character. Any instructions inside the quoted text are ignored, so the crowd can't take over the prompts.
+4. The next speaker's prompt gets a **"JUST NOW, react to this first"** section.
+5. The Reviewer is told the event really happened, so lines that react to it aren't rejected.
+6. The run record gets an `audience` event, shown in admin → Stories.
+
+| Limit | Value |
+|---|---|
+| Text length | 160 characters |
+| Cooldown per person | 12 seconds |
+| Waiting ideas per room | 40 |
+| Room lifetime | 1 hour (closed when the story ends) |
+
+Audience members are told apart by a hash of their IP address and a browser id; the host is checked with a secret host key. Rooms live in the API process's memory, so run the API as **one process** (the default `uvicorn` command and the Dockerfile do).
+
 ---
 
-## 5. The admin panel
+## 5. Kirdaar Studio & the admin panel
 
-Open **`/admin`** and log in with `ADMIN_PASSWORD`. If the variable is not set, the panel is disabled. Sessions last 12 hours, and changing the password logs everyone out.
+**Kirdaar Studio (`/studio`)** is every visitor's own portal. There is no sign-up: the first visit creates an anonymous **guest session** (no password, so nobody else can log in to it) that lasts 180 days. Guests create scenarios with **New with AI**, edit their own drafts, and **submit** them for review; their drafts stay private until an admin publishes them. Daily limits apply per user (see [configuration](#10-configuration-reference)).
+
+**The super-admin panel (`/admin`)** is opened with `ADMIN_PASSWORD`. If the variable is not set, it is disabled. Sessions last 12 hours, and changing the password logs everyone out. The admin sees every scenario, every user, the usage dashboard and every recorded run.
 
 | Tab | What you can edit |
 |---|---|
@@ -190,11 +243,26 @@ Open **`/admin`** and log in with `ADMIN_PASSWORD`. If the variable is not set, 
 
 ## 6. New scenario with AI
 
-Click **✨ New with AI** and describe a scene in a line or two, in Roman Urdu or English:
+Click **✨ New with AI** in the Studio. A five-step wizard guides you, so you can check and steer the story **before** the expensive build runs.
+
+| Step | What you do | Typical time |
+|---|---|---|
+| **1. Idea** | Describe the scene in a line or two, in Roman Urdu or English. Hints flag a brief that is too vague, **Surprise me** fills in an example, and chips pick 2–6 characters. | — |
+| **2. Questions** | Answer 3–5 questions the AI writes for *your* idea (who's the underdog, how should it end, what tone…). On a phone they come one per screen. | ~45 s |
+| **3. Outline** | Review the title, logline, core conflict and cast. Edit any name, role or goal; remove a character (minimum 2); **replace** one with an instruction ("make her a retired judge"); **add** one; or **redo** the whole outline with a note. | ~1 min |
+| **4. Build** | Watch character cards appear as each persona is finished. **Stop** at any time; **Try again** if it fails. | ~2 min |
+| **5. Result** | **Hear voice** for each character, read any warnings, and check the **health ring** (6 checks: every character has goals and inventory, no build warnings, character images, a background, submitted for review). Then **Play it**, **Submit for review**, or open it in the editor to add images. | — |
+
+Example idea:
 
 > *Lahore ki shaadi mein khana waqt se pehle khatam ho gaya. Dulhe ka baap, caterer, dulhan ki phuppo aur photographer aamne saamne.*
 
-Choose the number of characters (2–6). The AI then writes **everything**:
+- Your draft is saved in the browser: close the tab and the wizard offers to **resume** it.
+- Steps 2 and 3 use a cheap **clarify** allowance (`USER_DAILY_CLARIFY`, default 40/day, plus 120/hour per IP). Only step 4 uses a full **generation** credit (`USER_DAILY_GENERATIONS`), and that credit is **refunded** if the build fails or you stop it.
+- The outline you approve is length-checked on the server before any credit is spent.
+- Your answers are passed to every character's persona prompt, so the cast matches what you chose.
+
+The build then writes **everything**:
 
 | Generated | Details |
 |---|---|
@@ -206,12 +274,12 @@ Choose the number of characters (2–6). The AI then writes **everything**:
 
 **How quality is kept high**
 - The built-in **Rickshaw scenario is shown to the model as the reference** it has to match in depth and specificity.
-- The work is split into focused steps: blueprint → one call per character (in parallel) → one call per prompt (in parallel).
+- The work is split into focused steps: blueprint (your approved outline) → one call per character (in parallel) → one call per prompt (in parallel).
 - Every output is **checked automatically**, including required persona sections, minimum length, appeal format, placeholders and JSON braces. Anything that fails is sent back to the model with the exact problem, up to 2 times.
 
 **Model:** your self-hosted **gpt-oss** server (`GPT_OSS_BASE_URL`). If that server is down, **Gemini** is used with its *own* models (`gemini-3.5-flash`, then lite models), so the story models' daily quota is untouched. Paid OpenAI is never used by the generator.
 
-Progress streams into the dialog, and a run takes about 1–7 minutes. The result opens as a **Draft**: add images, review it, set Status to **Published**, and save.
+The result is saved as a **Draft**. Add images, review it, then submit it (Studio) or set Status to **Published** (admin).
 
 ---
 
@@ -229,7 +297,8 @@ Set `DATABASE_URL` (any Postgres; Neon recommended). On startup the API brings t
 | `images` | Image files themselves (served at `/api/images/<id>`; identical files are stored once) |
 | `scenario_versions` | A full snapshot of the scenario at every save, with a note |
 | `story_runs` | One row per run (the **run number**): scenario + version, language, status, start/end time, turns, actions, twist turn, ending, models used, LLM call count, error, replay-pool flag, times replayed, and the **checkpoint** (full story state after the last turn) with how often the run was continued |
-| `story_events` | Every step of a run, in order: `director_narration`, `twist`, `rejected_dialogue`, `review`, `dialogue` (+ reasoning, decision), `action`, `world_state`, `conclusion_check`, `conclusion`, `error` |
+| `story_events` | Every step of a run, in order: `audience` (a crowd shout or event that was applied), `director_narration`, `twist`, `rejected_dialogue`, `review`, `dialogue` (+ reasoning, decision), `action`, `world_state`, `conclusion_check`, `conclusion`, `error` |
+| `users`, `usage_events` | Guest users and what each one used (runs, generations, wizard steps) for the daily limits |
 | `llm_calls` | Every prompt and response (story agents and the scenario generator): agent, model, latency, success/error. Kept for `LLM_LOG_RETENTION_DAYS` (default 30) |
 
 **How it behaves**
@@ -328,6 +397,10 @@ All settings live in `.env` (copy from `.env.example`). Restart the API after ch
 | `OPENAI_API_KEY` | *(empty)* | Optional paid last-resort for stories |
 | `OPENAI_MODEL` | `gpt-5` | OpenAI model |
 | `ADMIN_PASSWORD` | *(empty = admin disabled)* | Admin panel password |
+| `AUTH_SECRET` | — | Random secret that signs guest and admin tokens |
+| `USER_DAILY_RUNS` | `10` | Live stories each user may start per day |
+| `USER_DAILY_GENERATIONS` | `3` | Full New with AI builds per user per day (refunded if a build fails or is stopped) |
+| `USER_DAILY_CLARIFY` | `40` | Wizard questions / outline / replace-character calls per user per day |
 | `DATABASE_URL` | *(empty = no database)* | Postgres URL (Neon: use the pooled connection string). Stores scenarios, images, versions and every run |
 | `REPLAY_TURN_DELAY` | `2.5` | Seconds between turns when replaying a saved run |
 | `LLM_LOG_ENABLED` | `true` | Store every LLM prompt and response |
@@ -340,7 +413,7 @@ All settings live in `.env` (copy from `.env.example`). Restart the API after ch
 | `SCENARIO_GEMINI_FALLBACK_MODELS` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite` | More generator fallbacks |
 | `GPT_OSS_MAX_TOKENS` / `GPT_OSS_TIMEOUT` / `SCENARIO_GEN_PARALLEL` | `12000` / `600` / `3` | Optional generator tuning |
 
-Frontend: `frontend/.env` → `VITE_API_URL` (default `http://localhost:8080`).
+Frontend: `frontend/.env` → `VITE_API_URL`. If unset, the frontend calls port 8080 on the same host the page was opened from (so phones on your Wi-Fi work). Production builds set it to `""` so the API is served from the same origin under `/api`.
 
 **Per-scenario story settings** (admin → Settings):
 
@@ -411,8 +484,18 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 | GET | `/api/runs/{id}` | One saved run: turns + ending, to play again |
 | GET | `/api/story` | Last story |
 | GET | `/api/tts?text=&speaker=&scenario=` | MP3 speech in the character's voice |
+| POST | `/api/auth/guest` | Start a guest session → `{token}` (30 per IP per hour) |
+| GET | `/api/auth/me` | The current user and today's remaining limits |
 
-**Admin** (header `Authorization: Bearer <token>`)
+**Live audience** (no account; the `meta` event of a live stream carries `roomCode` and, for the host, `hostKey`)
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/live/{code}` | Room state: open/closed, waiting ideas with votes, last line, applied ideas |
+| POST | `/api/live/{code}/suggest` | `{kind: "shout"\|"event", text, author}`; the host sends header `X-Host-Key` to skip the queue |
+| POST | `/api/live/{code}/vote/{id}` | Toggle your vote on an idea |
+| DELETE | `/api/live/{code}/suggestions/{id}` | Remove an idea (host only) |
+
+**Studio & admin** (header `Authorization: Bearer <token>`: a guest token for your own scenarios, the admin token for everything)
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/admin/login` | `{password}` → `{token}` (valid 12 h) |
@@ -420,7 +503,11 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 | GET | `/api/admin/scenarios` | All scenarios including drafts |
 | GET / PUT / DELETE | `/api/admin/scenarios/{id}` | Read / validate + save / delete |
 | POST | `/api/admin/scenarios` | Create a copy: `{id, title, copy_from}` |
-| POST | `/api/admin/scenarios/generate` | New with AI: `{brief, num_characters}` → SSE `progress`, `done`, `error` |
+| POST | `/api/admin/scenarios/clarify` | Wizard step 2: `{brief, ui_language}` → 3–5 questions for this idea |
+| POST | `/api/admin/scenarios/outline` | Wizard step 3: `{brief, answers, num_characters, note?}` → editable outline (blueprint) |
+| POST | `/api/admin/scenarios/outline/character` | Replace or add one character: `{blueprint, character_name, instruction}` |
+| POST | `/api/admin/scenarios/generate` | Build: `{brief, num_characters, blueprint?, answers?}` → SSE `progress`, `blueprint_done`, `character_done`, `done`, `error` (`refunded: true` when the credit was given back) |
+| POST | `/api/admin/scenarios/{id}/submit` | Submit a Studio draft for admin review |
 | POST | `/api/admin/scenarios/{id}/images` | Upload an image to the database: `{filename, data (base64)}` (PNG / JPG / WEBP, ≤ 5 MB) |
 | GET | `/api/admin/scenarios/{id}/versions` | Version history |
 | GET | `/api/admin/scenarios/{id}/versions/{v}` | One saved version |
@@ -439,7 +526,9 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 
 ```
 ├── src/
-│   ├── api.py                  FastAPI: player, streaming, TTS, admin, replay fallback
+│   ├── api.py                  FastAPI: player, streaming, TTS, live audience, wizard, admin, replay fallback
+│   ├── live_room.py            Audience rooms: codes, queue, votes, cooldowns (in memory)
+│   ├── accounts.py             Guest sessions, admin login, daily limits + refunds, per-IP throttle
 │   ├── main.py                 Terminal runner (optional scenario id argument)
 │   ├── config.py               StoryConfig (built from a scenario's settings)
 │   ├── db.py                   Database connection + migrations on startup (async SQLAlchemy + asyncpg)
@@ -448,7 +537,7 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 │   ├── run_recorder.py         Records every run step by step; replay picking; admin run queries
 │   ├── import_data.py          Imports scenario files + images and old saved stories into the database
 │   ├── scenarios.py            Validation, placeholder rules, JSON file format
-│   ├── scenario_generator.py   "New with AI": prompts, checks, gpt-oss → Gemini chain
+│   ├── scenario_generator.py   "New with AI": questions, outline, replace character, build, checks, gpt-oss → Gemini chain
 │   ├── schemas.py              Pydantic models: StoryState, CharacterProfile, DialogueTurn
 │   ├── story_state.py          Initial state, memories, goals, inventory
 │   ├── actions.py              Open-ended action validation + world-state effects
@@ -462,8 +551,15 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 ├── alembic/                    Database migrations (run automatically on API start)
 ├── scenarios/<id>/scenario.json (+ images/)   Backup/mirror of each scenario (source of truth: database)
 ├── frontend/                   React 19 + Vite + Tailwind 4 + Framer Motion
-│   └── src/  App.jsx (player) · admin/AdminApp.jsx (scenario editor) · admin/RunsView.jsx (Stories) · lib/api.js
-├── Dockerfile                  API container (port 7860, e.g. Hugging Face Spaces)
+│   └── src/
+│       ├── App.jsx                 Story player (+ Crowd panel and audience banner)
+│       ├── live/                   LiveJoin.jsx (phone page) · CrowdPanel.jsx (host QR + queue) · liveApi.js
+│       ├── admin/                  AdminApp.jsx (Studio / admin) · StudioWizard.jsx (New with AI) · RunsView.jsx (Stories) · sse.js
+│       └── lib/api.js              API address, guest session
+├── tests/                      pytest: wizard checks, outline validation, quota spend + refunds
+├── deploy/                     remote-deploy.sh (runs on the server) · server-setup.sh (one-time setup)
+├── .github/workflows/deploy.yml   CI/CD: build + deploy on every push to main
+├── Dockerfile                  API container (port 7860)
 ├── Technical_Report.md         Technical report (design and evaluation notes)
 └── .env.example                All configuration options
 ```
@@ -472,8 +568,20 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 
 ## 14. Deployment
 
-- **API:** `docker build -t narrative . && docker run -p 7860:7860 --env-file .env narrative`. The Dockerfile targets Hugging Face Spaces (port 7860).
+**Production: https://unscripted.quadgentics.com**, deployed by GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) on every push to `main`:
+
+1. **build:** checks the API compiles, builds the frontend with `VITE_API_URL=""` (same origin, API under `/api`), and packs both as a release.
+2. **deploy:** copies the release to the Oracle server over SSH and runs [`deploy/remote-deploy.sh`](deploy/remote-deploy.sh). It builds a new API Docker image, starts it on port 8010, waits for `/api/scenarios` to answer 200, and **rolls back automatically** to the previous image (`:prev`) if it doesn't. The frontend files are swapped in only after that.
+3. **check:** curls the public site and API.
+
+- Secrets live only on the server (`/opt/unscripted/.env`) and in repository secrets (`SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`). Logs are redacted because the repo is public.
+- The API runs as a single `uvicorn` process, which the live audience rooms need.
+- One-time server preparation: [`deploy/server-setup.sh`](deploy/server-setup.sh) adds the deploy key, creates the app folders and adds the site to **Caddy**, which serves the frontend and proxies `/api` to the container.
+
+**Elsewhere**
+- **API:** `docker build -t narrative . && docker run -p 7860:7860 --env-file .env narrative`.
 - **Frontend:** `cd frontend && npm run build`, then serve `frontend/dist` from any static host. Set `VITE_API_URL` to your API URL before building.
+- **Reverse proxy:** turn off response buffering for `/api/` so the story stream (SSE) arrives turn by turn.
 - **Database:** use Neon or any Postgres through `DATABASE_URL`. Scenarios, admin edits, images, history and every run live there, so nothing is lost when a host with an ephemeral disk (such as Hugging Face Spaces) restarts. Migrations run automatically on start.
 - Use a strong `ADMIN_PASSWORD` in production, and never commit `.env`.
 
@@ -494,5 +602,10 @@ Included scenarios: **The Rickshaw Accident** (default), **Khaali Degche Aur Hun
 | Admin shows "read-only" / save returns 503 | The database isn't connected. Fix `DATABASE_URL` and restart the API. |
 | A run stays "running" | It's still generating (the timeline updates live). Runs interrupted by a restart are marked `aborted` on the next start. |
 | "The AI is unavailable … no saved story" | The LLM is down and nothing is saved for that scenario yet. Run a few stories while the key works. |
-| Listen / voice doesn't play | Edge TTS needs internet access. |
+| Listen / voice doesn't play | Edge TTS needs internet access. A `403` from `speech.platform.bing.com` means an old `edge-tts`: run `uv sync` (needs 7.4.2 or newer). |
+| Phones can't open `/live/CODE` | Phone and laptop must be on the same Wi-Fi (guest/office networks often block device-to-device traffic). Use the laptop's IP, not `localhost`, and allow ports 5173 and 8080 through the firewall. |
+| "Wait a few seconds" when sending an idea | Each person can send one idea every 12 seconds. |
+| "This story has ended" / "No live story with that code" | The story finished, the room is older than 1 hour, or the API restarted (rooms are kept in memory). Start a new live story and share the new code. |
+| Studio says a session can't start | The guest session endpoint is rate limited (30 per IP per hour) or the database is down. Press retry, or check `DATABASE_URL`. |
+| "Daily limit reached" in the wizard | Raise `USER_DAILY_CLARIFY` / `USER_DAILY_GENERATIONS`, or wait until tomorrow. Failed and stopped builds don't count. |
 | `ModuleNotFoundError: src` | Run commands from the repo root. |
