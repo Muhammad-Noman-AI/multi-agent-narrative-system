@@ -3,7 +3,7 @@
 
 const TEXT = {
   en: {
-    nav: { story: 'The story', languages: 'Languages', studio: 'Kirdaar Studio', faq: 'Questions', login: 'Log in', tryNow: 'Try now' },
+    nav: { story: 'The story', languages: 'Languages', studio: 'Kirdaar Studio', faq: 'Questions', tryNow: 'Try now' },
     hero: {
       eyebrow: 'Live AI street theatre · by Quadgentics',
       title: 'One accident. Four characters.',
@@ -34,7 +34,7 @@ const TEXT = {
       },
       {
         label: 'Kirdaar Studio', title: 'Your stage, your characters.',
-        text: 'Every account gets its own Kirdaar Studio: edit stories, characters, personas and prompts in the browser. Your stories stay private until you ask to publish one.',
+        text: 'Everyone gets their own Kirdaar Studio: edit stories, characters, personas and prompts in the browser. Your stories stay private until you ask to publish one.',
         points: ['A dashboard of your stories, characters and plays', 'Every save is versioned, one click to go back', 'Published stories are reviewed before everyone can play them'],
       },
     ],
@@ -45,7 +45,7 @@ const TEXT = {
     steps: {
       eyebrow: 'Getting started', title: 'Three steps to the first scene.',
       items: [
-        ['Create a free account', 'Your country sets your story language. Change it any time in your profile.'],
+        ['Open the Studio', 'No sign-up. Your country sets your story language; change it any time in your profile.'],
         ['Pick a story or make one', 'Play a published story, or write your own in Kirdaar Studio.'],
         ['Watch it play', 'Turns stream in live. Save it, continue it or replay it later.'],
       ],
@@ -53,19 +53,19 @@ const TEXT = {
     faq: {
       eyebrow: 'Questions', title: 'Answered plainly.',
       items: [
-        ['Is it free?', 'Creating an account is free. Each account can run 10 stories and make 3 stories with AI every 24 hours.'],
-        ['Do I need an account to try it?', 'Yes. Signing up takes a minute and keeps your stories and runs in one place.'],
+        ['Is it free?', 'Yes. Each browser can run 10 stories and make 3 stories with AI every 24 hours.'],
+        ['Do I need an account to try it?', 'No. Press Try now and the Studio opens. Your stories are saved in this browser, so use the same browser to find them again.'],
         ['Who can see my stories?', 'Only you, until you ask to publish one. Published stories are reviewed first.'],
         ['Which languages does it speak?', 'Stories run in English, Roman Urdu, Hindi, Spanish, Indonesian and Japanese. This website is in English, Roman Urdu and Hindi.'],
         ['Why did a story stop early?', 'The AI has a daily limit. Your run is saved: press Continue later and it picks up from the last turn.'],
       ],
     },
-    final: { title: 'The curtain is up.', accent: 'Write the next scene.', sub: 'Create a free account and start your first story in a minute.' },
+    final: { title: 'The curtain is up.', accent: 'Write the next scene.', sub: 'Open the Studio and start your first story in a minute.' },
     footer: { rights: 'Unscripted by Quadgentics.', player: 'Player', studio: 'Kirdaar Studio', language: 'Website language' },
   },
 
   ur: {
-    nav: { story: 'Kahani', languages: 'Zubaanein', studio: 'Kirdaar Studio', faq: 'Sawalat', login: 'Login', tryNow: 'Try now' },
+    nav: { story: 'Kahani', languages: 'Zubaanein', studio: 'Kirdaar Studio', faq: 'Sawalat', tryNow: 'Try now' },
     hero: {
       eyebrow: 'Live AI street theatre · by Quadgentics',
       title: 'Ek hadsa. Chaar kirdaar.',
@@ -96,7 +96,7 @@ const TEXT = {
       },
       {
         label: 'Kirdaar Studio', title: 'Stage aapka, kirdaar aapke.',
-        text: 'Har account ka apna Kirdaar Studio hai: kahaniyan, kirdaar, personas aur prompts browser se badliye. Aapki kahaniyan private rehti hain jab tak aap publish ki request na bhejein.',
+        text: 'Har kisi ka apna Kirdaar Studio hai: kahaniyan, kirdaar, personas aur prompts browser se badliye. Aapki kahaniyan private rehti hain jab tak aap publish ki request na bhejein.',
         points: ['Aapki kahaniyon, kirdaaron aur runs ka dashboard', 'Har save ka version, ek click mein wapas', 'Published kahaniyan sab ke liye khulne se pehle review hoti hain'],
       },
     ],
@@ -107,7 +107,7 @@ const TEXT = {
     steps: {
       eyebrow: 'Shuru kaise karein', title: 'Pehle scene tak teen qadam.',
       items: [
-        ['Free account banaiye', 'Aapka mulk kahani ki zubaan tay karta hai. Profile mein kabhi bhi badliye.'],
+        ['Studio kholiye', 'Sign-up nahi chahiye. Aapka mulk kahani ki zubaan tay karta hai; profile mein kabhi bhi badliye.'],
         ['Kahani chuniye ya banaiye', 'Koi published kahani chalaiye, ya Kirdaar Studio mein apni likhiye.'],
         ['Kahani dekhiye', 'Turns live aate hain. Save karein, aage chalayein ya baad mein replay karein.'],
       ],
@@ -115,19 +115,19 @@ const TEXT = {
     faq: {
       eyebrow: 'Sawalat', title: 'Seedhe jawab.',
       items: [
-        ['Kya ye free hai?', 'Account banana free hai. Har account 24 ghante mein 10 kahaniyan chala sakta hai aur AI se 3 kahaniyan bana sakta hai.'],
-        ['Try karne ke liye account zaroori hai?', 'Haan. Signup mein ek minute lagta hai, aur aapki kahaniyan aur runs ek jagah rehte hain.'],
+        ['Kya ye free hai?', 'Haan. Har browser 24 ghante mein 10 kahaniyan chala sakta hai aur AI se 3 kahaniyan bana sakta hai.'],
+        ['Try karne ke liye account zaroori hai?', 'Nahi. Try now dabaiye aur Studio khul jaata hai. Aapki kahaniyan isi browser mein save rehti hain, isliye unhe dobara dekhne ke liye wahi browser use karein.'],
         ['Meri kahaniyan kaun dekh sakta hai?', 'Sirf aap, jab tak aap publish ki request na bhejein. Publish se pehle review hota hai.'],
         ['Kaunsi zubaanein?', 'Kahaniyan English, Roman Urdu, Hindi, Spanish, Indonesian aur Japanese mein chalti hain. Ye website English, Roman Urdu aur Hindi mein hai.'],
         ['Kahani beech mein kyun ruk gayi?', 'AI ki rozana limit hoti hai. Aapka run save rehta hai: baad mein Continue dabaiye, kahani aakhri turn se aage chalegi.'],
       ],
     },
-    final: { title: 'Parda uth chuka hai.', accent: 'Agla scene aap likhiye.', sub: 'Free account banaiye aur ek minute mein pehli kahani shuru kijiye.' },
+    final: { title: 'Parda uth chuka hai.', accent: 'Agla scene aap likhiye.', sub: 'Studio kholiye aur ek minute mein pehli kahani shuru kijiye.' },
     footer: { rights: 'Unscripted by Quadgentics.', player: 'Player', studio: 'Kirdaar Studio', language: 'Website ki zubaan' },
   },
 
   hi: {
-    nav: { story: 'कहानी', languages: 'भाषाएँ', studio: 'Kirdaar Studio', faq: 'सवाल', login: 'लॉग इन', tryNow: 'आज़माइए' },
+    nav: { story: 'कहानी', languages: 'भाषाएँ', studio: 'Kirdaar Studio', faq: 'सवाल', tryNow: 'आज़माइए' },
     hero: {
       eyebrow: 'लाइव AI स्ट्रीट थिएटर · Quadgentics',
       title: 'एक हादसा। चार किरदार।',
@@ -158,7 +158,7 @@ const TEXT = {
       },
       {
         label: 'Kirdaar Studio', title: 'मंच आपका, किरदार आपके।',
-        text: 'हर अकाउंट का अपना Kirdaar Studio है: कहानियाँ, किरदार, पर्सोना और प्रॉम्प्ट ब्राउज़र से बदलिए। जब तक आप पब्लिश की रिक्वेस्ट न भेजें, आपकी कहानियाँ प्राइवेट रहती हैं।',
+        text: 'हर किसी का अपना Kirdaar Studio है: कहानियाँ, किरदार, पर्सोना और प्रॉम्प्ट ब्राउज़र से बदलिए। जब तक आप पब्लिश की रिक्वेस्ट न भेजें, आपकी कहानियाँ प्राइवेट रहती हैं।',
         points: ['आपकी कहानियों, किरदारों और रन का डैशबोर्ड', 'हर सेव का वर्ज़न, एक क्लिक में वापस', 'पब्लिश कहानियाँ सबके लिए खुलने से पहले रिव्यू होती हैं'],
       },
     ],
@@ -169,7 +169,7 @@ const TEXT = {
     steps: {
       eyebrow: 'शुरुआत', title: 'पहले सीन तक तीन क़दम।',
       items: [
-        ['मुफ़्त अकाउंट बनाइए', 'आपका देश कहानी की भाषा तय करता है। प्रोफ़ाइल में कभी भी बदलिए।'],
+        ['Studio खोलिए', 'साइन अप नहीं चाहिए। आपका देश कहानी की भाषा तय करता है; प्रोफ़ाइल में कभी भी बदलिए।'],
         ['कहानी चुनिए या बनाइए', 'कोई पब्लिश कहानी चलाइए, या Kirdaar Studio में अपनी लिखिए।'],
         ['कहानी देखिए', 'टर्न लाइव आते हैं। सेव कीजिए, आगे चलाइए या बाद में रिप्ले कीजिए।'],
       ],
@@ -177,14 +177,14 @@ const TEXT = {
     faq: {
       eyebrow: 'सवाल', title: 'सीधे जवाब।',
       items: [
-        ['क्या यह मुफ़्त है?', 'अकाउंट बनाना मुफ़्त है। हर अकाउंट 24 घंटे में 10 कहानियाँ चला सकता है और AI से 3 कहानियाँ बना सकता है।'],
-        ['आज़माने के लिए अकाउंट ज़रूरी है?', 'हाँ। साइन अप में एक मिनट लगता है, और आपकी कहानियाँ और रन एक जगह रहते हैं।'],
+        ['क्या यह मुफ़्त है?', 'हाँ। हर ब्राउज़र 24 घंटे में 10 कहानियाँ चला सकता है और AI से 3 कहानियाँ बना सकता है।'],
+        ['आज़माने के लिए अकाउंट ज़रूरी है?', 'नहीं। आज़माइए दबाइए और Studio खुल जाता है। आपकी कहानियाँ इसी ब्राउज़र में सेव रहती हैं, इसलिए उन्हें फिर देखने के लिए वही ब्राउज़र इस्तेमाल कीजिए।'],
         ['मेरी कहानियाँ कौन देख सकता है?', 'सिर्फ़ आप, जब तक आप पब्लिश की रिक्वेस्ट न भेजें। पब्लिश से पहले रिव्यू होता है।'],
         ['कौन सी भाषाएँ?', 'कहानियाँ इंग्लिश, रोमन उर्दू, हिंदी, स्पैनिश, इंडोनेशियाई और जापानी में चलती हैं। यह वेबसाइट इंग्लिश, रोमन उर्दू और हिंदी में है।'],
         ['कहानी बीच में क्यों रुक गई?', 'AI की रोज़ की लिमिट होती है। आपका रन सेव रहता है: बाद में जारी रखें दबाइए, कहानी आख़िरी टर्न से आगे चलेगी।'],
       ],
     },
-    final: { title: 'परदा उठ चुका है।', accent: 'अगला सीन आप लिखिए।', sub: 'मुफ़्त अकाउंट बनाइए और एक मिनट में पहली कहानी शुरू कीजिए।' },
+    final: { title: 'परदा उठ चुका है।', accent: 'अगला सीन आप लिखिए।', sub: 'Studio खोलिए और एक मिनट में पहली कहानी शुरू कीजिए।' },
     footer: { rights: 'Unscripted by Quadgentics.', player: 'प्लेयर', studio: 'Kirdaar Studio', language: 'वेबसाइट की भाषा' },
   },
 }

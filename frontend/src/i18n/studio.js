@@ -7,7 +7,7 @@ export const STUDIO_TEXT = {
   en: {
     tabs: { home: 'Dashboard', scenarios: 'My stories', stories: 'Stories', profile: 'Profile' },
     new: 'New', newWithAI: 'New with AI', export: 'Export', import: 'Import', delete: 'Delete', player: 'Player',
-    saveChanges: 'Save changes', saved: 'Saved', logout: 'Log out', last24h: 'Last 24 hours', loading: 'Loading…',
+    saveChanges: 'Save changes', saved: 'Saved', logout: 'Log out', noSession: 'Could not start your session. Check your connection and try again.', retry: 'Try again', last24h: 'Last 24 hours', loading: 'Loading…',
     suffix: { draft: ' (private)', pending: ' (in review)', rejected: ' (rejected)' },
     msg: {
       saved: 'Saved. The next story run uses these changes.',
@@ -64,7 +64,7 @@ export const STUDIO_TEXT = {
     },
     profile: {
       title: 'My profile', sub: 'Your country and language decide which language your stories run in and where AI-made stories are set.',
-      email: 'Email', name: 'Name', country: 'Country', pickCountry: 'Choose your country…', storyLanguage: 'Story language',
+      name: 'Name', country: 'Country', pickCountry: 'Choose your country…', storyLanguage: 'Story language',
       note: 'Stories run in English, Roman Urdu, Hindi, Spanish, Indonesian and Japanese.', save: 'Save', saved: 'Profile saved.', nameNeeded: 'Enter your name.',
     },
   },
@@ -72,7 +72,7 @@ export const STUDIO_TEXT = {
   ur: {
     tabs: { home: 'Dashboard', scenarios: 'Meri kahaniyan', stories: 'Stories', profile: 'Profile' },
     new: 'Nayi', newWithAI: 'AI se nayi', export: 'Export', import: 'Import', delete: 'Delete', player: 'Player',
-    saveChanges: 'Save karein', saved: 'Saved', logout: 'Log out', last24h: 'Pichle 24 ghante', loading: 'Loading…',
+    saveChanges: 'Save karein', saved: 'Saved', logout: 'Log out', noSession: 'Aapka session shuru nahi ho saka. Internet check karke dobara try karein.', retry: 'Dobara try karein', last24h: 'Pichle 24 ghante', loading: 'Loading…',
     suffix: { draft: ' (private)', pending: ' (review mein)', rejected: ' (rejected)' },
     msg: {
       saved: 'Save ho gaya. Agli kahani in badlavon ke saath chalegi.',
@@ -129,7 +129,7 @@ export const STUDIO_TEXT = {
     },
     profile: {
       title: 'Mera profile', sub: 'Aapka mulk aur zubaan tay karte hain ke kahaniyan kis zubaan mein chalein aur AI ki banayi kahaniyan kis mahol mein hon.',
-      email: 'Email', name: 'Naam', country: 'Mulk', pickCountry: 'Mulk chunein…', storyLanguage: 'Kahani ki zubaan',
+      name: 'Naam', country: 'Mulk', pickCountry: 'Mulk chunein…', storyLanguage: 'Kahani ki zubaan',
       note: 'Kahaniyan English, Roman Urdu, Hindi, Spanish, Indonesian aur Japanese mein chalti hain.', save: 'Save', saved: 'Profile save ho gaya.', nameNeeded: 'Apna naam likhein.',
     },
   },
@@ -137,7 +137,7 @@ export const STUDIO_TEXT = {
   hi: {
     tabs: { home: 'डैशबोर्ड', scenarios: 'मेरी कहानियाँ', stories: 'रन', profile: 'प्रोफ़ाइल' },
     new: 'नई', newWithAI: 'AI से नई', export: 'एक्सपोर्ट', import: 'इम्पोर्ट', delete: 'डिलीट', player: 'प्लेयर',
-    saveChanges: 'सेव करें', saved: 'सेव हो गया', logout: 'लॉग आउट', last24h: 'पिछले 24 घंटे', loading: 'लोड हो रहा है…',
+    saveChanges: 'सेव करें', saved: 'सेव हो गया', logout: 'लॉग आउट', noSession: 'आपका सेशन शुरू नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश कीजिए।', retry: 'फिर कोशिश कीजिए', last24h: 'पिछले 24 घंटे', loading: 'लोड हो रहा है…',
     suffix: { draft: ' (प्राइवेट)', pending: ' (रिव्यू में)', rejected: ' (रिजेक्ट)' },
     msg: {
       saved: 'सेव हो गया। अगली कहानी इन बदलावों के साथ चलेगी।',
@@ -194,7 +194,7 @@ export const STUDIO_TEXT = {
     },
     profile: {
       title: 'मेरी प्रोफ़ाइल', sub: 'आपका देश और भाषा तय करते हैं कि कहानियाँ किस ज़ुबान में चलें और AI की बनाई कहानियाँ किस माहौल में हों।',
-      email: 'ईमेल', name: 'नाम', country: 'देश', pickCountry: 'देश चुनिए…', storyLanguage: 'कहानी की ज़ुबान',
+      name: 'नाम', country: 'देश', pickCountry: 'देश चुनिए…', storyLanguage: 'कहानी की ज़ुबान',
       note: 'कहानियाँ इंग्लिश, रोमन उर्दू, हिंदी, स्पैनिश, इंडोनेशियाई और जापानी में चलती हैं।', save: 'सेव करें', saved: 'प्रोफ़ाइल सेव हो गई।', nameNeeded: 'अपना नाम लिखिए।',
     },
   },

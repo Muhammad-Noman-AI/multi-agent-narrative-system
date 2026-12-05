@@ -1,10 +1,41 @@
-export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+import { countryList, defaultLanguage } from './countries';
+
+export const API_BASE =import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
 // Kirdaar Studio login, shared with the player so signed-in users see their own private scenarios.
 export const TOKEN_KEY = "narrative-admin-token";
 
 export function readSession() {
   try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+}
+
+// There is no login for now: each browser starts an anonymous guest session (a user row with no password).
+// Returns the token, or "" if the server could not be reached.
+export async function ensureSession() {
+  const existing = readSession();
+  if (existing) return existing;
+  try {
+    const hint = await fetch(`${API_BASE}/api/auth/region-hint`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const region = hint.region || '';
+    const regionName = region ? (countryList().find(([code]) => code === region)?.[1] ?? region) : '';
+    const res = await fetch(`${API_BASE}/api/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-UI-Lang': uiLanguage() },
+      body: JSON.stringify(region ? { region, region_name: regionName, story_language: defaultLanguage(region) } : {}),
+    });
+    if (!res.ok) return '';
+    const { token } = await res.json();
+    localStorage.setItem(TOKEN_KEY, token);
+    return token;
+  } catch {
+    return '';
+  }
+}
+
+// The saved session is no longer valid (expired, or the user was removed): start a fresh guest session.
+export async function renewSession() {
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+  return ensureSession();
 }
 
 // The website language (set on <html lang> by src/i18n), sent so server messages come back in it.

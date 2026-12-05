@@ -34,10 +34,10 @@ their own:
 
 | URL | Who | What |
 |---|---|---|
-| `/` | everyone | Landing page. Every "Try now" goes to sign-up (no anonymous trial). |
-| `/signup`, `/login` | everyone | Account. Sign-up asks name, email, password, country and story language. |
-| `/play` | signed-in users | Story player. Signed-out visitors are sent to `/signup?next=/play`. |
-| `/studio` | signed-in users | Kirdaar Studio: dashboard first, then "Meri kahaniyan" and "Stories". |
+| `/` | everyone | Landing page. Every "Try now" opens the Studio on a guest session (no sign-up). |
+| `/login`, `/signup` | everyone | Removed for now: both redirect to `/studio`. Email accounts return later (see git history). |
+| `/play` | everyone | Story player on an anonymous guest session (`POST /api/auth/guest`), one per browser. |
+| `/studio` | everyone (guest session) | Kirdaar Studio: dashboard first, then "Meri kahaniyan" and "Stories". |
 | `/admin` | super-admin only | Users dashboard, reviews, every scenario and run. |
 
 ---
@@ -138,7 +138,7 @@ Goal: a visitor from anywhere understands the site in the first 5 seconds.
   Migrations run on start. Roll back by running `unscripted-api:prev`.
 - **Deploy frontend**: `VITE_API_URL= npm run build` (empty = same origin), upload `dist` to
   `/var/www/unscripted.new` and swap it with `/var/www/unscripted`.
-- **Server settings** (`/opt/unscripted/.env`): `ADMIN_PASSWORD`, `AUTH_SECRET`, `ALLOW_SIGNUP`,
+- **Server settings** (`/opt/unscripted/.env`): `ADMIN_PASSWORD`, `AUTH_SECRET`,
   `USER_DAILY_GENERATIONS`, `USER_DAILY_RUNS`. Restart the container after changes.
 - **Local development** connects to the production database through `.env`; use a separate database for
   testing.

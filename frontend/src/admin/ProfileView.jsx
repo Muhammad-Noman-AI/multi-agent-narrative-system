@@ -38,10 +38,6 @@ export default function ProfileView({ token, me, onSaved, onError }) {
         </p>
       </div>
       <div>
-        <label className={labelCls} htmlFor="profile-email">{t.email}</label>
-        <input id="profile-email" className={`${inputCls} opacity-60`} value={user.email ?? ''} disabled />
-      </div>
-      <div>
         <label className={labelCls} htmlFor="profile-name">{t.name}</label>
         <input id="profile-name" className={inputCls} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
       </div>
