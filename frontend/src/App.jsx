@@ -583,7 +583,7 @@ export default function Home() {
                   </Button>
                 </div>
                 <div className="mt-6 flex items-center justify-center gap-4 text-xs">
-                  <a href="/studio" className="flex items-center gap-1.5 text-gray-400! hover:text-amber-300!">
+                  <a href="/studio" className="flex items-center gap-1.5 text-gray-400 hover:text-amber-300">
                     <Settings className="w-3.5 h-3.5" /> {t.studio}
                   </a>
                   <label className="flex items-center gap-1.5 text-gray-400">

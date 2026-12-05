@@ -470,7 +470,7 @@ function AdminLogin({ onLogin }) {
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm bg-white/5 border border-white/10 rounded-2xl p-8 space-y-5">
         <div>
-          <h1 className="text-2xl! leading-tight! font-bold text-amber-300 flex items-center gap-2"><img src="/brand/icon.png" alt="" className="h-8 w-auto" /> Super-admin</h1>
+          <h1 className="text-2xl leading-tight font-bold text-amber-300 flex items-center gap-2"><img src="/brand/icon.png" alt="" className="h-8 w-auto" /> Super-admin</h1>
           <p className="text-sm text-gray-400 mt-1">Users, reviews aur saari kahaniyan.</p>
         </div>
         <Field label="Admin password">
@@ -481,7 +481,7 @@ function AdminLogin({ onLogin }) {
           className="w-full py-2.5 rounded-lg bg-linear-to-r from-amber-600 to-orange-600 text-white font-semibold disabled:opacity-50">
           {busy ? 'Checking…' : 'Log in'}
         </button>
-        <a href="/login?next=/admin" className="block text-center text-xs text-gray-500! hover:text-gray-300!">Admin account se login (email)</a>
+        <a href="/login?next=/admin" className="block text-center text-xs text-gray-500 hover:text-gray-300">Admin account se login (email)</a>
       </form>
     </div>
   );
@@ -491,10 +491,10 @@ function NotAdmin({ onLogout }) {
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex items-center justify-center p-4">
       <div className="max-w-sm text-center space-y-4">
-        <h1 className="text-2xl! font-bold text-amber-300">Ye page sirf super-admin ke liye hai</h1>
+        <h1 className="text-2xl font-bold text-amber-300">Ye page sirf super-admin ke liye hai</h1>
         <p className="text-sm text-gray-400">Aapka apna Kirdaar Studio yahan hai:</p>
         <div className="flex justify-center gap-3">
-          <a href="/studio" className="px-4 py-2 rounded-lg bg-linear-to-r from-amber-600 to-orange-600 text-white! font-semibold">Mera Studio</a>
+          <a href="/studio" className="px-4 py-2 rounded-lg bg-linear-to-r from-amber-600 to-orange-600 text-white font-semibold">Mera Studio</a>
           <button type="button" onClick={onLogout} className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15">Log out</button>
         </div>
       </div>
@@ -1010,7 +1010,7 @@ export default function AdminApp({ mode = 'studio' }) {
         onChange={(e) => { importScenario(e.target.files?.[0]); e.target.value = ''; }} />
       <header className="sticky top-0 z-20 bg-gray-950/95 backdrop-blur border-b border-white/10">
         <div className="px-4 md:px-6 py-3 flex flex-wrap items-center gap-3">
-          <a href="/" className="text-lg font-bold text-amber-300! mr-1 flex items-center gap-2"><img src="/brand/icon.png" alt="" className="h-6 w-auto" /> Kirdaar Studio{mode === 'admin' && <span className="text-xs font-semibold text-gray-400 ml-1">ADMIN</span>}</a>
+          <a href="/" className="text-lg font-bold text-amber-300 mr-1 flex items-center gap-2"><img src="/brand/icon.png" alt="" className="h-6 w-auto" /> Kirdaar Studio{mode === 'admin' && <span className="text-xs font-semibold text-gray-400 ml-1">ADMIN</span>}</a>
           <div className="flex rounded-lg bg-white/5 p-0.5" role="tablist" aria-label="Section">
             {sections.map(([key, label, Icon]) => (
               <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => leaveTo(key)}
@@ -1066,7 +1066,7 @@ export default function AdminApp({ mode = 'studio' }) {
             </span>
           )}
           <a href="/play" onClick={(e) => { if (!confirmDiscard()) e.preventDefault(); }}
-            className={`${btn} text-gray-300! hover:bg-white/10`}>
+            className={`${btn} text-gray-300 hover:bg-white/10`}>
             <Play className="w-4 h-4" /> {tx.player}
           </a>
           {view === 'scenarios' && data && (

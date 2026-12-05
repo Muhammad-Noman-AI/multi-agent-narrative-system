@@ -120,7 +120,7 @@ export default function AuthPage({ initialMode = 'login' }) {
       </div>
       <form onSubmit={submit} className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-7 space-y-5">
         <div>
-          <h1 className="text-2xl! leading-tight! font-bold text-gray-100">
+          <h1 className="text-2xl leading-tight font-bold text-gray-100">
             {mode === 'signup' ? t.signupTitle : t.loginTitle}
           </h1>
           <p className="text-sm text-gray-400 mt-1">
@@ -176,7 +176,7 @@ export default function AuthPage({ initialMode = 'login' }) {
           {busy ? t.wait : mode === 'signup' ? t.createAccount : t.login}
         </button>
       </form>
-      <a href="/" className="text-xs text-gray-500! hover:text-gray-300!">{t.back}</a>
+      <a href="/" className="text-xs text-gray-500 hover:text-gray-300">{t.back}</a>
     </div>
   );
 }

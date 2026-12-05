@@ -32,7 +32,7 @@ export default function ProfileView({ token, me, onSaved, onError }) {
   return (
     <form onSubmit={save} className="max-w-xl space-y-5">
       <div>
-        <h1 className="text-2xl! leading-tight! font-bold text-gray-100">{t.title}</h1>
+        <h1 className="text-2xl leading-tight font-bold text-gray-100">{t.title}</h1>
         <p className="text-sm text-gray-400 mt-1">
           {t.sub}
         </p>
