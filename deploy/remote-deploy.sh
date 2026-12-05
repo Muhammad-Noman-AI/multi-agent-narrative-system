@@ -16,7 +16,7 @@ redact() { sed -E 's#(postgres(ql)?(\+asyncpg)?://)[^ @]+@#\1***@#g; s#(key|toke
 [ -s /tmp/unscripted-api.tar.gz ] && [ -s /tmp/unscripted-dist.tar.gz ] || { echo "The release files are missing in /tmp"; exit 1; }
 
 echo "== check the frontend release"
-rm -rf "$WEB.new"
+sudo rm -rf "$WEB.new"
 sudo mkdir -p "$WEB.new" && sudo chown "$(id -u):$(id -g)" "$WEB.new"
 tar -xzf /tmp/unscripted-dist.tar.gz -C "$WEB.new"
 [ -f "$WEB.new/index.html" ] || { echo "The frontend release has no index.html"; exit 1; }
@@ -58,7 +58,7 @@ if ! healthy; then
     run_container unscripted-api:prev
     healthy && echo "Rolled back: the previous version is running" || echo "The previous version is also unhealthy"
   fi
-  rm -rf "$WEB.new"
+  sudo rm -rf "$WEB.new"
   exit 1
 fi
 echo "API healthy"
