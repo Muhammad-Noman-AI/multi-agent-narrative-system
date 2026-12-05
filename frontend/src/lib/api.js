@@ -1,4 +1,4 @@
-import { countryList, defaultLanguage } from './countries';
+import { countryList, defaultLanguage, storyLanguageLabel } from './countries';
 
 // Default: the API on port 8080 of whatever host served the page, so phones on the same Wi-Fi
 // (opening http://<laptop-ip>:5173/live/CODE) reach it too.
@@ -86,4 +86,38 @@ export const CHARACTER_COLORS = {
 
 export function colorsFor(name) {
   return CHARACTER_COLORS[name] ?? CHARACTER_COLORS.slate;
+}
+
+// ── Helpers for the public site (landing, player, book, compare) ──
+
+// GET JSON with the session headers. A rejected session is renewed once and the request retried.
+export async function getJson(path, signal) {
+  let res = await fetch(`${API_BASE}${path}`, { signal, headers: authHeaders() });
+  if (res.status === 401 && readSession()) {
+    await renewSession();
+    res = await fetch(`${API_BASE}${path}`, { signal, headers: authHeaders() });
+  }
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return res.json();
+}
+
+export function langLabel(language) {
+  return storyLanguageLabel(language);
+}
+
+export function formatDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  } catch { return ''; }
+}
+
+export function initialsOf(name) {
+  return (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}
+
+// One accent for the whole public UI. Characters are told apart by portrait and name, not colour.
+export const ACCENT = '#e8336d';
+export function accentFor() {
+  return ACCENT;
 }

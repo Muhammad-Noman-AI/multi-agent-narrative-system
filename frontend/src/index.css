@@ -1,49 +1,91 @@
 @import "tailwindcss";
 
-@keyframes waveBar {
-  0%, 100% { height: 4px; }
-  50%       { height: 12px; }
+/* ── Design tokens ──────────────────────────────────────────────
+   A Karachi street at night: warm soot surfaces lit by sodium lamps, bone
+   text, one loud accent (gulabi, the pink of truck art). Surfaces carry a
+   faint warm cast, never blue or violet, so the scene art (dust, haldi,
+   tube-light) sits in them instead of fighting a cold purple frame.
+   Haldi and firozi are truck-art paint: used only for painted ornament
+   (the shop shutter), never for UI state. */
+@theme {
+  --color-ink: #0f0d0b;
+  --color-night: #171411;
+  --color-dusk: #241f1a;
+  --color-bone: #f1ead9;
+  --color-mute: #a69d8e;
+  --color-gulabi: #e8336d;
+  --color-gulabi-deep: #b81f52;
+  --color-haldi: #f2b632;
+  --color-firozi: #1fa59a;
+
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-voice: "Newsreader", "Noto Serif Devanagari", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --animate-wave: wave 0.8s ease-in-out infinite;
+  --animate-blink: blink 0.7s step-end infinite;
 }
 
+@keyframes wave {
+  0%, 100% { height: 4px; }
+  50% { height: 12px; }
+}
 @keyframes blink {
   0%, 100% { opacity: 1; }
-  50%       { opacity: 0; }
+  50% { opacity: 0; }
 }
 
-@theme {
-  --font-sans: 'Geist', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', 'Noto Serif Devanagari', Georgia, serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', monospace;
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Design tokens shared with the landing page (landing.css defines the same values under .lp). */
-:root {
-  color-scheme: dark;
-  --bg: #0c0b0d;
-  --ink: #f3f0ea;
-  --accent: #f2b23e;
-  --line: rgba(243, 240, 234, 0.09);
-  --radius: 0.5rem;
+button { font-family: inherit; cursor: pointer; }
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 2px;
 }
 
-@layer base {
-  body {
-    margin: 0;
-    min-width: 320px;
-    min-height: 100dvh;
-    background-color: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-  }
+::selection { background: var(--color-gulabi); color: #fff; }
 
-  button {
-    font-family: inherit;
-    cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
+}
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+/* ── Book (screen + print) ─────────────────────────────────────── */
+.book .page {
+  width: min(148mm, 100%);
+  min-height: 210mm;
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6);
+  border-radius: 4px;
+}
+.book .page-cover { height: 210mm; }
+.book .paper { background: #f4efe6; color: #1d1824; padding: 16mm 14mm; }
+
+@media print {
+  @page { size: A5; margin: 15mm 13mm 16mm; background: #f4efe6; }
+  @page cover { margin: 0; }
+  html, body { background: #f4efe6 !important; }
+  body * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+  .book-root { background: #f4efe6 !important; }
+  .book { padding: 0 !important; gap: 0 !important; display: block !important; }
+  .book .page { width: auto; min-height: 0; box-shadow: none; border-radius: 0; break-after: page; }
+  .book .paper { padding: 0; }
+  .book .page-cover { page: cover; width: 148mm; height: 210mm; }
+  .book .turn, .book .chapter-head { break-inside: avoid; }
 }
