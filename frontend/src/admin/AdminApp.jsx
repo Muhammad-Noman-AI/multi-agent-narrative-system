@@ -790,7 +790,11 @@ export default function AdminApp({ mode = 'studio' }) {
     return <AdminLogin onLogin={(t) => { writeToken(t); setToken(t); setStatus(null); }} />;
   }
   if (me && mode === 'admin' && !me.user.is_admin) return <NotAdmin onLogout={logout} />;
-  if (me && mode === 'studio' && me.user.id === null) { window.location.replace('/admin'); return null; }
+  if (me && mode === 'studio' && me.user.id === null) {
+    // A leftover admin-password token must not push Studio users to the password page: swap it for a guest session.
+    renewSession().then((t) => (t ? window.location.reload() : setNoSession(true)));
+    return null;
+  }
 
   const confirmDiscard = () => !dirty || window.confirm(tx.msg.unsaved);
 
