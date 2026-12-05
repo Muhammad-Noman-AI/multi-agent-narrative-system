@@ -15,7 +15,7 @@
     },
     "environment": "Non-stop honking from backed-up traffic, bus and truck drivers shouting, chai dhaba nearby, paan shop across the road"
   },
-  "background_image": "/api/images/ccfdc3be-0fe9-4d69-ad9a-32451558a236",
+  "background_image": "/background/rickshaw-accident.jpg",
   "status": "published",
   "settings": {
     "max_turns": 20,

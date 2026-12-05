@@ -5,7 +5,7 @@ export const SHOWCASE = [
     id: 'rickshaw_accident',
     title: 'The Rickshaw Accident',
     subtitle: 'Shahrah-e-Faisal, Karachi',
-    background_image: '/img12.png',
+    background_image: '/background/rickshaw-accident.jpg',
     description: 'Late afternoon on Shahrah-e-Faisal near Karachi Airport. A white BMW with a dented door blocks one lane, a green rickshaw with a bent bumper blocks the other, and fifteen strangers have already picked a side.',
     characters: [
       { key: 'saleem', name: 'Saleem', label: 'Saleem (rickshaw driver)' },
@@ -19,7 +19,7 @@ export const SHOWCASE = [
     id: 'khaali_degche_aur_hungama',
     title: 'Khaali Degche Aur Hungama',
     subtitle: 'A wedding hall, Lahore',
-    background_image: null,
+    background_image: '/background/wedding-hall.jpg',
     description: 'The biryani runs out halfway through the baraat. The caterer, the bride’s uncle and the groom’s mother all have someone to blame.',
     characters: [
       { key: 'caterer', name: 'The caterer' },
