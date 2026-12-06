@@ -14,8 +14,6 @@ Behind the scenes it is a **multi-agent system**: a Director runs the scene, eac
 
 In 76 seconds: a story playing in the player, how the Director, characters and Reviewer work together, someone in the audience changing the story from their phone, Kirdaar Studio turning one sentence into a new world, and a story turned into an illustrated book you can download as a PDF. Every frame is recorded from the running app.
 
-
-
 ---
 
 ## Contents
@@ -56,11 +54,12 @@ Unscripted fixes this in three ways:
 | **What it is** | A live story player where AI characters improvise a scene turn by turn |
 | **AI agents** | 8 kinds in total: 3 perform the stories (Director, one Character agent per character, Reviewer) and 5 build new scenarios in Kirdaar Studio |
 | **Who performs** | A Director, one AI per character, and a Reviewer that checks every line: 4 to 8 agents per story |
-| **Languages** | Roman Urdu and English |
+| **Languages** | Stories in Roman Urdu, English, Hindi, Spanish, Indonesian and Japanese |
 | **Voices** | Every character speaks in their own voice, speed and pitch |
 | **Audience** | Joins from any phone with a QR code, no account needed |
 | **Creating stories** | Kirdaar Studio and the **New with AI** wizard turn an idea into a full scenario |
 | **Memory** | Every story is saved turn by turn, can be continued if it stops, and can be watched again |
+| **Keep it** | Every story becomes an illustrated book you can download as a PDF, and two runs of the same world can be read side by side |
 | **When the AI is down** | A finished story of the same scenario is replayed so the show goes on |
 | **Sign-up** | None. Every visitor gets a private guest session automatically |
 | **Live site** | https://unscripted.quadgentics.com |
@@ -78,7 +77,7 @@ From a rough idea to a story the whole room has watched, this is the full path.
 5. **Pick a story.** A viewer opens the player, chooses the scenario and a language, and starts a new story.
 6. **Let it play.** The Director sets the scene and the characters take turns speaking and acting, each in their own voice. The audience scans the QR code and sends ideas that land in the story as it unfolds.
 7. **Reach an ending.** Around the middle a twist arrives, the characters bargain their way to a resolution, and the Director closes the story only once it has truly earned its ending.
-8. **Keep it.** The story is saved step by step. Anyone can watch it again, an unfinished one can be continued, and admins can read exactly why every character did what they did.
+8. **Keep it.** The story is saved step by step. Anyone can watch it again, read it as an illustrated book or download it as a PDF, compare it with another run, and look backstage at why every character did what they did. An unfinished story can be continued.
 
 ---
 
@@ -134,26 +133,29 @@ Characters also notice when they are repeating themselves. If the rickshaw drive
 
 This is the main experience: you pick a scene, and the AI writes and performs a brand-new story on the spot.
 
-1. **Open the player.** The start menu shows up to three choices: **Continue**, **New story** and **Purani stories** (old stories).
-2. **Choose New story.** Pick a **Kahani** (scenario), for example *The Rickshaw Accident*, and a language: **Roman Urdu** for the full desi flavour, or **English**.
-3. **The scene opens.** A full-screen background of the location appears and the Director sets the scene: the heat, the traffic, the crowd gathering, who is standing where. The whole cast is lined up in cards along the bottom of the screen.
-4. **The characters take over.** Turn by turn, a character steps forward. Their picture and name light up, their line types out on screen, and any physical action appears just below it. Each turn appears the moment the AI has written it, so you are watching the story being invented live.
-5. **The story builds.** Stories follow a natural shape:
+1. **Open the player.** On the home page press **Start a story**, or open the player directly. Pick a world (a **Kahani**), for example *The Rickshaw Accident*, and a **story language**: Roman Urdu for the full desi flavour, English, Hindi, Spanish, Indonesian or Japanese. Press **Start a new story with this cast**. The same screen lists the world's **saved stories**.
+2. **The scene opens.** The illustrated location fills the screen and the Director sets the scene: the heat, the traffic, the crowd gathering, who is standing where. The cast waits along the top. Press **Begin**.
+3. **The characters take over.** Turn by turn, a character steps onto the stage. Their name lights up, their line types out on screen, and any physical action appears just below it. Each turn appears the moment the AI has written it, so you are watching the story being invented live.
+4. **The story builds.** Stories follow a natural shape:
    - **Setup:** everyone states their side. Who is at fault, who is hurt, who wants what.
    - **Escalation:** arguments heat up, people take sides, threats and offers start flying.
    - **Complication:** around the middle the Director drops in a **twist** that it invents from what has happened so far. A video of the accident goes viral, a senior officer arrives, it starts to rain. Because the twist is invented fresh each time, no two runs get the same one.
    - **Climax and resolution:** the characters bargain their way to a deal, a payment, a confession or a walk-out.
-6. **The ending.** The story only ends once enough has happened, the twist has played out and everyone has had their say. The Director writes a closing narration, and you can replay it, go back to the menu, or start again. The same scenario will play out differently next time.
+5. **The ending.** The story only ends once enough has happened, the twist has played out and everyone has had their say. The Director writes a closing narration, and you can watch it again, turn it into a book, or start a new one. The same scenario will play out differently next time.
 
 | Control | What it does |
 |---|---|
-| **Listen** | Reads the current line aloud in the speaking character's voice |
-| **Auto-play** | Plays every turn with audio and moves on by itself, ideal for a big screen |
-| **Prev / Next** | Steps backwards and forwards through the turns |
-| **Progress bar and turn dots** | Show where you are in the story and let you jump around |
-| **Narration panel** | The Director's description of the scene, which you can expand to read in full |
-| **Replay** | Plays the story again from the beginning |
-| **Menu** | Returns to the start menu at any time |
+| **Previous / Next** (or the arrow keys) | Steps backwards and forwards through the turns |
+| **Timeline** | One mark per turn along the bottom. Jump to any turn, the intro or the ending |
+| **Auto-play** (Space) | Plays every turn and moves on by itself, ideal for a big screen |
+| **Voice** | Reads every line aloud in the speaking character's own voice |
+| **Speed** | Plays at 1x, 1.5x or 2x |
+| **Guess** | The *Guess the next voice* game: before each turn, pick who you think speaks next and try to out-guess the Director. Skip any turn you like |
+| **Share moment** | Copies a link to the exact turn on screen |
+| **Book (PDF)** | Opens the story as an illustrated book you can download as a PDF |
+| **Transcript** (T) | Every line so far in one list, which you can filter by character |
+| **Backstage** (B) | What happened behind the current turn: the Director's narration, the twist, the character's private reasoning and decision, a first draft the Reviewer sent back, the Reviewer's verdict and the action |
+| **Saved stories** | Returns to the world's list of saved stories |
 
 A brand-new scenario is playable straight away: characters without a picture appear as coloured initials, and a scene without a background uses a plain dark backdrop.
 
@@ -175,9 +177,9 @@ Joining as an audience member takes a few seconds.
 
 1. **Scan the QR code** on the big screen, or open the link and type the five-letter code.
 2. **Pick what to send:**
-   - **Shout:** something the crowd yells at the characters, for example *"BMW wala bohat tez tha"* (the BMW guy was going way too fast).
-   - **Event:** something that happens in the scene, for example *"Heavy rain starts"* or *"A TV reporter arrives"*.
-3. **Type it and send.** Up to 160 characters.
+   - **Shout at them:** something the crowd yells at the characters, for example *"BMW wala bohat tez tha"* (the BMW guy was going way too fast).
+   - **Make it happen:** something that happens in the scene, for example *"Heavy rain starts"* or *"A TV reporter arrives"*.
+3. **Type it and send.** Up to 160 characters, or tap one of the ready-made ideas. Adding your name is optional.
 4. **Vote** on other people's ideas with one tap, and tap again to take the vote back. The idea with the most votes goes into the story next.
 5. **Follow along.** Your phone shows the last line spoken and which crowd ideas have already made it into the story, so you can see yours land.
 
@@ -188,7 +190,7 @@ To keep things fair, each person can send one idea every 12 seconds. If someone 
 Sometimes a story stops halfway: the browser closes, the connection drops, or the AI hits a limit. Nothing is lost.
 
 1. Open the player and choose the same scenario.
-2. A **Continue** option appears on the start menu whenever that scenario has an unfinished story.
+2. In the world's **saved stories**, an unfinished story has a **Continue** button.
 3. Press it. The player jumps to the last saved turn and the AI picks up **the same story**, with the same memories and the same state of the scene: who has the keys, who is sitting on the road, what has been paid.
 4. The story carries on to a proper ending as if it had never stopped.
 
@@ -196,16 +198,29 @@ Every turn is saved the moment it is written, so a story can always continue fro
 
 ### 5. Keeps every story to watch again
 
-1. Open the player and choose **Purani stories**.
-2. Every saved story is listed, newest first, for the current scenario or all of them. Each shows whether it is **Poori** (complete) or **Adhoori** (unfinished), how many turns it has, its language, and when it was played.
-3. Press **Play** to watch it again exactly as it happened, with voices and narration.
+1. Open the player and pick the world. Its **saved stories** are listed, newest first.
+2. Each one shows whether it is **Finished** or **Unfinished**, how many turns it has, its language, and when it was played.
+3. Press **Watch** to see it again exactly as it happened, with voices and narration, or **Book** to read it as a book.
 4. On an unfinished story you can also press **Continue** to let the AI finish it.
 
-This is a good way to compare runs: the same scenario can end in a handshake one time and a trip to the police station the next.
+### 6. Turns every story into a book
 
-### 6. Turns an idea into a full scenario
+Every story, finished or still being written, can be read as an illustrated book. Press **Book (PDF)** in the player, or **Book** next to any saved story.
 
-Open **Kirdaar Studio** and press **New with AI**. A five-step wizard turns a rough idea into a full, playable scenario, and you can check and steer it at every step before the full build runs.
+1. **The cover** shows the scene's artwork, the title, the location and who played in it.
+2. **The cast** introduces every character with their role.
+3. **The scene** opens with the story seed, followed by **chapters** of turns: the Director's narration and each character's lines and actions, in order.
+4. **Who spoke** shows how much of the story each character carried, and the book ends with **The end**, or **To be continued** if the story is unfinished.
+
+Press **Download PDF** to save the whole book as A5 pages, ready to share or print.
+
+### 7. Compares two runs of the same world
+
+Same seed, different story. Open **Compare two runs** from a world, pick any two of its saved runs, and read them side by side: the same setting and cast, making different choices. The same scenario can end in a handshake one time and a trip to the police station the next.
+
+### 8. Turns an idea into a full scenario
+
+Open **Kirdaar Studio** and press **New story with AI**. A four-step wizard (**Idea**, **Questions**, **Outline**, **Build**) turns a rough idea into a full, playable scenario, and you can check and steer it at every step before the full build runs. Nothing expensive runs until you press **Build**.
 
 **Step 1: Describe the idea.** Write the scene in a line or two, in Roman Urdu or English, for example:
 
@@ -226,7 +241,7 @@ Hints tell you if the idea is too vague to make a good story, **Surprise me** fi
 
 **Step 4: Watch the build.** Character cards appear one by one as each is finished. Every character gets a detailed personality (how they think and talk, tactics for the early, middle and late story, a comic flaw, how they address the others, and things they would never do), goals, belongings, the leverage they hold, where they are vulnerable, a fitting **voice** with its own speed and pitch, and a card colour. The scenario also gets a title, an exact location, a scene-setting story seed, and Director and Reviewer instructions tailored to this scene. Every part is checked as it is made, and anything that falls short is redone automatically. You can **Stop** at any time, or **Try again** if something goes wrong.
 
-**Step 5: Check the result.** The result screen offers:
+**After the build: check the result.** The result screen offers:
 
 - **Hear voice** for every character, so you can listen before playing,
 - any **warnings** worth a look,
@@ -234,7 +249,7 @@ Hints tell you if the idea is too vague to make a good story, **Surprise me** fi
 
 From here you can **Play it** straight away, open it in the editor to **add pictures**, or **Submit for review**. If you close the tab halfway through, the wizard remembers your progress and offers to **resume**.
 
-### 7. Lets creators fine-tune everything
+### 9. Lets creators fine-tune everything
 
 Every scenario you create lives in Kirdaar Studio as a private **draft**, visible only to you and the admins until it is published.
 
@@ -256,11 +271,11 @@ A typical editing session looks like this:
 
 Studio can also make a **copy** of a scenario (pictures included) to try a variation, **export** a scenario as a single file to back it up or share it, and **import** such a file as a new scenario.
 
-### 8. Keeps every version
+### 10. Keeps every version
 
 Every save creates a new version with a short note, such as "Saved from Studio", "Generated with AI" or "Restored version 3". Open the **History** tab to look at any earlier version and **Restore** it. A restore is saved as a new version too, so you can always undo an undo. Nothing is ever lost.
 
-### 9. Reviews and publishes
+### 11. Reviews and publishes
 
 Admins sign in to the admin panel and see every scenario from every creator, every guest, a usage overview and every story that has ever run.
 
@@ -271,7 +286,7 @@ Admins sign in to the admin panel and see every scenario from every creator, eve
 
 The flagship *Rickshaw Accident* scenario is protected and cannot be deleted.
 
-### 10. Records every story step by step
+### 12. Records every story step by step
 
 Every story is recorded, so admins can see exactly how and why it unfolded. Switch to **Stories** at the top of the admin panel.
 
@@ -289,9 +304,9 @@ Every story is recorded, so admins can see exactly how and why it unfolded. Swit
 3. **Switch views.** **As shown to viewers** shows the story exactly as the audience saw it. **AI prompts** shows every instruction the AI received and every answer it gave.
 4. **Manage it.** Include or exclude the story from replays, download it, or delete it. A story still being written updates live as you watch.
 
-This is the best way to understand why a character did something surprising, or to fine-tune a scenario's personalities.
+This is the best way to understand why a character did something surprising, or to fine-tune a scenario's personalities. Viewers see a shorter version of the same record in the player's **Backstage** panel.
 
-### 11. Keeps the show going when the AI is down
+### 13. Keeps the show going when the AI is down
 
 Unscripted is built so the show goes on even when the AI cannot be reached, for example when the day's AI allowance is used up.
 
@@ -301,9 +316,9 @@ Unscripted is built so the show goes on even when the AI cannot be reached, for 
 
 Only finished, complete stories are used for replays. That is why it is worth playing each scenario a few times while the AI is working: it builds up a collection to fall back on.
 
-### 12. Speaks in every character's own voice
+### 14. Speaks in every character's own voice
 
-Each character has a voice chosen to fit them, with its own speed and pitch. A desperate rickshaw driver talks fast, a senior officer speaks slowly and low, an aunt at a wedding sounds exactly as sharp as she should. Press **Listen** on any line, or turn on **Auto-play** to hear the whole story performed. Creators can try every voice with **Hear voice** in the wizard and change it later in the Characters tab.
+Each character has a voice chosen to fit them, with its own speed and pitch. A desperate rickshaw driver talks fast, a senior officer speaks slowly and low, an aunt at a wedding sounds exactly as sharp as she should. Turn on **Voice** in the player to hear every line, and **Auto-play** to have the whole story performed by itself. Creators can try every voice with **Hear voice** in the wizard and change it later in the Characters tab.
 
 ---
 
@@ -313,6 +328,8 @@ Each character has a voice chosen to fit them, with its own speed and pitch. A d
 |---|---|
 | **Landing page** | Find out what Unscripted is and jump into the player or the Studio |
 | **Story player** | Start, continue or rewatch stories, and host the live audience with the Crowd panel |
+| **Story book** | Read any story as an illustrated book and download it as a PDF |
+| **Compare** | Read two runs of the same world side by side |
 | **Audience phone page** | Send shouts and events, vote, and follow the story from your phone |
 | **Kirdaar Studio** | Create scenarios with New with AI, edit your drafts and submit them for review |
 | **Admin panel** | Review and publish scenarios, edit anything, see usage, and read the full record of every story |
@@ -378,8 +395,6 @@ Unscripted improvises the stories, but people stay in charge of what goes out.
 |---|---|
 | **The Rickshaw Accident** | A rickshaw hits a BMW on Shahrah-e-Faisal, Karachi. A desperate driver, an angry car owner, a traffic warden and the crowd: who pays, and how much? |
 | **Khaali Degche Aur Hungama** | The cooking pots are empty, the guests are hungry, and everyone has someone to blame |
-| **Empty Buffet** *(draft, AI-generated)* | A buffet runs dry before half the guests have eaten |
-| **The Stuck Lift** *(draft, AI-generated)* | A handful of strangers stuck in a lift, with tempers rising faster than the temperature |
 
 Creators can add many more through Kirdaar Studio.
 
@@ -395,7 +410,7 @@ Here is how all the pieces fit together at one event.
 4. **The room scans the QR code.** Someone sends *"The groom's friends start a dance-off"*, and it collects twelve votes. On the next turn the Director narrates the dhol starting up, the caterer uses the distraction to sneak in more naan, and the aunt is not impressed.
 5. **Around the middle,** the Director's own twist lands: the photographer has been livestreaming the whole argument.
 6. **The story ends** with the groom's father paying half the bill and the caterer promising free dessert at the walima. The room applauds.
-7. **Afterwards,** the admin opens the story in **Stories** and reads the hidden reasoning behind the caterer's naan trick, and anyone can rewatch it from **Purani stories**.
+7. **Afterwards,** the admin opens the story in **Stories** and reads the hidden reasoning behind the caterer's naan trick, and anyone can rewatch it from the world's **saved stories** or download it as a book.
 8. **Next time,** the same scenario plays out completely differently.
 
 ---
@@ -406,7 +421,7 @@ Here is how all the pieces fit together at one event.
 The characters improvise every line, the Director invents a fresh twist each time, and the audience can change everything. No two runs are alike.
 
 **Which language should I pick?**
-Roman Urdu gives the most authentic, colourful dialogue for the Pakistani scenarios. English works well for mixed audiences.
+Roman Urdu gives the most authentic, colourful dialogue for the Pakistani scenarios. English works well for mixed audiences. Stories can also be played in Hindi, Spanish, Indonesian and Japanese.
 
 **The wizard says my idea is too vague.**
 Add who is involved, where it happens and what they are fighting about. *"A fight at a wedding"* is vague. *"The caterer and the groom's father argue when the biryani runs out"* works well.
@@ -424,7 +439,7 @@ Only the top-voted idea is used each turn, so ask your friends to vote for it. I
 The room closes when a story finishes. Ask the host to start a new story and scan the new QR code.
 
 **The voice does not play.**
-Voices need an internet connection. Check the connection and press **Listen** again.
+Voices need an internet connection. Check the connection, then turn **Voice** off and on again.
 
 **I see "Daily limit reached".**
 You have used today's allowance. Failed or stopped builds do not count. Try again tomorrow, or watch old stories in the meantime.
@@ -441,12 +456,14 @@ You have used today's allowance. Failed or stopped builds do not count. Try agai
 | **Director** | The AI that runs the scene, chooses speakers, narrates, adds the twist and decides the ending |
 | **Reviewer** | The AI that checks every line for realism and sends weak lines back |
 | **Twist** | A complication the Director invents around the middle of the story |
-| **Shout** | Something an audience member makes the crowd yell at the characters |
-| **Event** | Something an audience member makes happen in the scene |
+| **Shout at them** | Something an audience member makes the crowd yell at the characters |
+| **Make it happen** | Something an audience member makes happen in the scene |
 | **Crowd panel** | The part of the player that shows the QR code and the waiting audience ideas |
 | **Kirdaar Studio** | The creator's workspace for building and editing scenarios |
-| **New with AI** | The five-step wizard that turns an idea into a full scenario |
+| **New with AI** | The four-step wizard (Idea, Questions, Outline, Build) that turns an idea into a full scenario |
 | **Draft / Published** | A draft is private; a published scenario appears in the player for everyone |
-| **Poori / Adhoori** | A complete / unfinished story in the Purani stories list |
-| **Purani stories** | The list of every saved story, ready to watch again |
+| **Finished / Unfinished** | A complete / still-being-written story in the saved stories list |
+| **Saved stories** | A world's list of every saved story, ready to watch, read as a book or continue |
+| **Backstage** | The player panel that shows the Director, character and Reviewer steps behind a turn |
+| **Story book** | Any story laid out as an illustrated book, downloadable as a PDF |
 | **Health ring** | The six checks on the wizard's result screen that show whether a scenario is ready |
