@@ -8,7 +8,11 @@ Behind the scenes it is a **multi-agent system**: a Director runs the scene, eac
 
 ## Demo
 
-<!-- Add the demo video here -->
+[![Watch the Unscripted demo (76 seconds)](https://raw.githubusercontent.com/Muhammad-Noman-AI/multi-agent-narrative-system/brag-videos/unscripted-demo.jpg)](https://github.com/Muhammad-Noman-AI/multi-agent-narrative-system/blob/brag-videos/unscripted-demo.mp4)
+
+**[▶ Watch the demo (76 s)](https://github.com/Muhammad-Noman-AI/multi-agent-narrative-system/blob/brag-videos/unscripted-demo.mp4)** · [Vertical version for phones](https://github.com/Muhammad-Noman-AI/multi-agent-narrative-system/blob/brag-videos/unscripted-demo-vertical.mp4) · [Try it live](https://unscripted.quadgentics.com)
+
+In 76 seconds: a story playing in the player, how the Director, characters and Reviewer work together, someone in the audience changing the story from their phone, Kirdaar Studio turning one sentence into a new world, and a story turned into an illustrated book you can download as a PDF. Every frame is recorded from the running app.
 
 
 
