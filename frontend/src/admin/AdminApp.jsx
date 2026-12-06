@@ -133,7 +133,7 @@ function ImagePicker({ value, onChange, scenarioId, token, onError, tall = false
         {value ? <img src={assetUrl(value)} alt="" className="w-full h-full object-contain" /> : <span className="text-xs text-gray-500">{tr("No image")}</span>}
       </div>
       <div className="flex-1 space-y-2">
-        <input className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={tr("/img4.png or uploaded URL")} />
+        <input className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={tr("/background/wedding-hall.jpg or uploaded URL")} />
         <input ref={inputRef} type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
         <button type="button" onClick={() => inputRef.current?.click()} disabled={busy}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-gray-200 disabled:opacity-50">

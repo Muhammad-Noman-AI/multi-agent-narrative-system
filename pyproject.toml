@@ -1,7 +1,7 @@
 [project]
-name = "narrative-game-base"
+name = "unscripted"
 version = "0.1.0"
-description = "A multi-agent narrative game system using LangGraph"
+description = "Live, improvised street drama performed by a team of AI characters"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

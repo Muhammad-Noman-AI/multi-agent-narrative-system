@@ -1,5 +1,5 @@
 {
-  "name": "ai-narrative-engine",
+  "name": "unscripted",
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:api\"",
