@@ -30,7 +30,7 @@ const T = {
   'Must be a JSON object': ['JSON object hona chahiye', 'JSON ऑब्जेक्ट होना चाहिए'],
   'Invalid JSON': ['Ghalat JSON', 'ग़लत JSON'],
   'No image': ['Koi image nahi', 'कोई तस्वीर नहीं'],
-  '/img4.png or uploaded URL': ['/img4.png ya upload ka URL', '/img4.png या अपलोड का URL'],
+  '/background/wedding-hall.jpg or uploaded URL': ['/background/wedding-hall.jpg ya upload ka URL', '/background/wedding-hall.jpg या अपलोड का URL'],
   'Upload image': ['Image upload karein', 'तस्वीर अपलोड करें'],
 
   // characters tab

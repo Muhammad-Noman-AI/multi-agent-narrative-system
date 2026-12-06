@@ -60,7 +60,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/unscripted-dist.tar.gz" -C dist .
 
       - name: Pack the API source (no frontend, no git, no secrets)
-        run: tar --exclude=./frontend --exclude=./.git --exclude=./.github --exclude=./.reticle -czf "$RUNNER_TEMP/unscripted-api.tar.gz" .
+        run: tar --exclude=./frontend --exclude=./.git --exclude=./.github -czf "$RUNNER_TEMP/unscripted-api.tar.gz" .
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,16 +1,28 @@
-# React + Vite
+# Unscripted: frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React app for [Unscripted](../README.md): the public site, the story player, Kirdaar Studio (`/studio`), the super-admin (`/admin`) and the audience page (`/live/<code>`).
 
-Currently, two official plugins are available:
+**Stack:** React 19, Vite 7, Tailwind CSS 4, framer-motion. Pages are lazy-loaded chunks; there is no router library (`src/main.jsx` picks the entry from the URL path).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run it
 
-## React Compiler
+```bash
+npm install
+npm run dev      # http://localhost:5173, expects the API on http://localhost:8080
+npm run build    # production build in dist/
+npm run lint
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+`VITE_API_URL` sets the API address. In production the app is served from the same origin as the API, so it is left empty (see `deploy/`).
 
-## Expanding the ESLint configuration
+## Layout
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Path | What is in it |
+|---|---|
+| `src/Site.jsx`, `src/pages/` | The public site: landing, player, story book, compare, create |
+| `src/components/` | Shared and page components (landing, player, UI) |
+| `src/admin/` | Kirdaar Studio and the super-admin |
+| `src/live/` | The live-audience screens (join page and crowd panel) |
+| `src/hooks/`, `src/lib/` | Story stream, scenarios, text-to-speech, API helpers |
+| `src/i18n/` | Website text in English, Roman Urdu and Hindi |
+| `public/` | Brand files, character art (`landing/`) and scenario backgrounds (`background/`) |
